@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 // Toon Shader
 export const ToonShader = {
     uniforms: {
