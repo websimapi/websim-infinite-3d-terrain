@@ -72,13 +72,16 @@
         <div id="shader-controls" style="margin-top: 20px;">
             <h3>Shaders</h3>
             <div>
-                <input type="checkbox" id="pixel-shader-toggle">
-                <label for="pixel-shader-toggle">Enable Pixel Shader</label>
+                <label for="shader-select">Active Shader:</label>
+                <select id="shader-select" style="width: 100%; padding: 5px; background-color: #333; color: white; border: 1px solid #555;">
+                    <option value="none">None</option>
+                    <option value="toon">Toon Shader</option>
+                    <option value="ascii">ASCII Shader</option>
+                    <option value="sobel">Edge Detection</option>
+                </select>
             </div>
-            <div id="pixel-shader-options" style="display: none; margin-top: 10px; padding-left: 10px;">
-                <label for="pixel-size-slider">Pixel Size:</label>
-                <input type="range" id="pixel-size-slider" min="1" max="32" value="8" style="width: 150px; vertical-align: middle;">
-                <span id="pixel-size-value">8</span>
+            <div id="shader-options" style="margin-top: 10px; padding-left: 10px;">
+                <!-- Options for the selected shader will appear here -->
             </div>
         </div>
     </div>

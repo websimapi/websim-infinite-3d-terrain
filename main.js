@@ -7,16 +7,14 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 let camera, scene, renderer, controls;
 let plane, grid;
-let composer, pixelPass;
+let composer, toonPass, asciiPass, sobelPass;
 
 // --- Admin Panel & Debug Log ---
 const adminPanel = document.getElementById('admin-panel');
 const debugLogElement = document.getElementById('debug-log');
 const meshUploadInput = document.getElementById('mesh-upload');
-const pixelShaderToggle = document.getElementById('pixel-shader-toggle');
-const pixelShaderOptions = document.getElementById('pixel-shader-options');
-const pixelSizeSlider = document.getElementById('pixel-size-slider');
-const pixelSizeValue = document.getElementById('pixel-size-value');
+const shaderSelect = document.getElementById('shader-select');
+const shaderOptionsContainer = document.getElementById('shader-options');
 
 function log(message) {
     if (typeof message === 'object') {
@@ -189,7 +187,80 @@ function setupMeshUploader() {
     });
 }
 
-const PixelShader = {
+// --- SHADER DEFINITIONS ---
+
+// 1. Toon Shader
+const ToonShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float gray = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            float levels = 4.0; // Number of color levels
+            float quantized = floor(gray * levels) / levels;
+            gl_FragColor = vec4(vec3(quantized), color.a);
+        }`
+};
+
+// 2. ASCII Shader
+const ASCIIShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'u_resolution': { value: new THREE.Vector2() },
+        'u_char_scale': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 u_resolution;
+        uniform float u_char_scale;
+        varying vec2 vUv;
+
+        // Simple character map lookup
+        float getChar(float brightness) {
+            if (brightness > 0.9) return 32.0;  // space
+            if (brightness > 0.8) return 46.0;  // .
+            if (brightness > 0.7) return 58.0;  // :
+            if (brightness > 0.6) return 42.0;  // *
+            if (brightness > 0.4) return 43.0;  // +
+            if (brightness > 0.2) return 61.0;  // =
+            if (brightness > 0.1) return 35.0;  // #
+            return 64.0;                        // @
+        }
+
+        void main() {
+            vec2 cell = floor(vUv * u_resolution / u_char_scale);
+            vec2 cell_uv = cell * u_char_scale / u_resolution;
+            vec4 sample_color = texture2D(tDiffuse, cell_uv);
+            float brightness = dot(sample_color.rgb, vec3(0.299, 0.587, 0.114));
+
+            float char_code = getChar(brightness);
+            
+            // This is a placeholder; real ASCII rendering is complex.
+            // We simulate it by creating a pattern based on the character code.
+            float pattern = mod(char_code, 16.0) / 16.0;
+
+            gl_FragColor = vec4(vec3(pattern * sample_color.r, pattern * sample_color.g, pattern * sample_color.b), sample_color.a);
+        }`
+};
+
+// 3. Sobel Edge Detection Shader
+const SobelShader = {
     uniforms: {
         'tDiffuse': { value: null },
         'resolution': { value: new THREE.Vector2() }
@@ -206,9 +277,33 @@ const PixelShader = {
         varying vec2 vUv;
 
         void main() {
-            vec2 newUv = floor(vUv * resolution) / resolution;
-            vec4 color = texture2D(tDiffuse, newUv);
-            gl_FragColor = color;
+            vec2 texel = vec2(1.0 / resolution.x, 1.0 / resolution.y);
+
+            // Sobel kernels
+            mat3 Gx = mat3(-1, 0, 1, -2, 0, 2, -1, 0, 1);
+            mat3 Gy = mat3(-1, -2, -1, 0, 0, 0, 1, 2, 1);
+
+            float tx0y0 = texture2D(tDiffuse, vUv + texel * vec2(-1, -1)).r;
+            float tx1y0 = texture2D(tDiffuse, vUv + texel * vec2( 0, -1)).r;
+            float tx2y0 = texture2D(tDiffuse, vUv + texel * vec2( 1, -1)).r;
+            float tx0y1 = texture2D(tDiffuse, vUv + texel * vec2(-1,  0)).r;
+            float tx1y1 = texture2D(tDiffuse, vUv).r;
+            float tx2y1 = texture2D(tDiffuse, vUv + texel * vec2( 1,  0)).r;
+            float tx0y2 = texture2D(tDiffuse, vUv + texel * vec2(-1,  1)).r;
+            float tx1y2 = texture2D(tDiffuse, vUv + texel * vec2( 0,  1)).r;
+            float tx2y2 = texture2D(tDiffuse, vUv + texel * vec2( 1,  1)).r;
+
+            float valueGx = Gx[0][0] * tx0y0 + Gx[1][0] * tx1y0 + Gx[2][0] * tx2y0 +
+                            Gx[0][1] * tx0y1 + Gx[1][1] * tx1y1 + Gx[2][1] * tx2y1 +
+                            Gx[0][2] * tx0y2 + Gx[1][2] * tx1y2 + Gx[2][2] * tx2y2;
+            
+            float valueGy = Gy[0][0] * tx0y0 + Gy[1][0] * tx1y0 + Gy[2][0] * tx2y0 +
+                            Gy[0][1] * tx0y1 + Gy[1][1] * tx1y1 + Gy[2][1] * tx2y1 +
+                            Gy[0][2] * tx0y2 + Gy[1][2] * tx1y2 + Gy[2][2] * tx2y2;
+
+            float g = sqrt(pow(valueGx, 2.0) + pow(valueGy, 2.0));
+
+            gl_FragColor = vec4(vec3(g), 1.0);
         }`
 };
 
@@ -217,31 +312,69 @@ function setupPostProcessing() {
     const renderPass = new RenderPass(scene, camera);
     composer.addPass(renderPass);
 
-    pixelPass = new ShaderPass(PixelShader);
-    pixelPass.uniforms['resolution'].value.set(
-        window.innerWidth / pixelSizeSlider.value,
-        window.innerHeight / pixelSizeSlider.value
-    );
-    pixelPass.enabled = false;
-    composer.addPass(pixelPass);
+    // Toon Pass
+    toonPass = new ShaderPass(ToonShader);
+    toonPass.enabled = false;
+    composer.addPass(toonPass);
+
+    // ASCII Pass
+    asciiPass = new ShaderPass(ASCIIShader);
+    asciiPass.uniforms['u_resolution'].value.set(window.innerWidth, window.innerHeight);
+    asciiPass.enabled = false;
+    composer.addPass(asciiPass);
+
+    // Sobel Pass
+    sobelPass = new ShaderPass(SobelShader);
+    sobelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    sobelPass.enabled = false;
+    composer.addPass(sobelPass);
 }
 
 function setupShaderControls() {
-    pixelShaderToggle.addEventListener('change', (event) => {
-        const enabled = event.target.checked;
-        pixelPass.enabled = enabled;
-        pixelShaderOptions.style.display = enabled ? 'block' : 'none';
-        log(`Pixel shader ${enabled ? 'enabled' : 'disabled'}.`);
-    });
+    const passes = {
+        none: null,
+        toon: toonPass,
+        ascii: asciiPass,
+        sobel: sobelPass
+    };
 
-    pixelSizeSlider.addEventListener('input', (event) => {
-        const pixelSize = parseFloat(event.target.value);
-        pixelSizeValue.textContent = pixelSize;
-        pixelPass.uniforms['resolution'].value.set(
-            window.innerWidth / pixelSize,
-            window.innerHeight / pixelSize
-        );
-        log(`Pixel size set to ${pixelSize}.`);
+    shaderSelect.addEventListener('change', (event) => {
+        const selectedShader = event.target.value;
+
+        // Disable all passes
+        Object.values(passes).forEach(pass => {
+            if (pass) pass.enabled = false;
+        });
+        
+        // Clear old options
+        shaderOptionsContainer.innerHTML = '';
+
+        // Enable the selected pass
+        if (passes[selectedShader]) {
+            passes[selectedShader].enabled = true;
+            log(`Enabled ${selectedShader} shader.`);
+        } else {
+            log('Shaders disabled.');
+        }
+
+        // Add options for specific shaders
+        if (selectedShader === 'ascii') {
+            const sliderId = 'ascii-size-slider';
+            const valueId = 'ascii-size-value';
+            const initialValue = asciiPass.uniforms['u_char_scale'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Character Size:</label>
+                <input type="range" id="${sliderId}" min="4" max="20" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const newSize = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = newSize;
+                asciiPass.uniforms['u_char_scale'].value = newSize;
+                log(`ASCII character size set to ${newSize}.`);
+            });
+        }
     });
 }
 
@@ -251,11 +384,9 @@ function onWindowResize() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
 
-    const pixelSize = parseFloat(pixelSizeSlider.value);
-    pixelPass.uniforms['resolution'].value.set(
-        window.innerWidth / pixelSize,
-        window.innerHeight / pixelSize
-    );
+    // Update shader resolutions
+    if(sobelPass) sobelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    if(asciiPass) asciiPass.uniforms['u_resolution'].value.set(window.innerWidth, window.innerHeight);
 }
 
 function animate() {
