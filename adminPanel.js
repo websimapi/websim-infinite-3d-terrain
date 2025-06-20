@@ -58,7 +58,17 @@ export function setupShaderControls(passes, logger) {
         oilpainting: passes.oilpainting,
         colorshift: passes.colorshift,
         vignette: passes.vignette,
-        matrix: passes.matrix
+        matrix: passes.matrix,
+        blur: passes.blur,
+        sharpen: passes.sharpen,
+        neon: passes.neon,
+        watercolor: passes.watercolor,
+        halftone: passes.halftone,
+        fisheye: passes.fisheye,
+        bloom: passes.bloom,
+        gameboy: passes.gameboy,
+        dof: passes.dof,
+        wave: passes.wave
     };
 
     shaderSelect.addEventListener('change', (event) => {
@@ -413,6 +423,259 @@ export function setupShaderControls(passes, logger) {
                 const value = parseFloat(e.target.value);
                 document.getElementById(valueId).textContent = value.toFixed(1);
                 passes.matrix.uniforms['density'].value = value;
+            });
+        }
+        // Add options for blur shader
+        else if (selectedShader === 'blur') {
+            const sliderId = 'blur-amount-slider';
+            const valueId = 'blur-amount-value';
+            const initialValue = passes.blur.uniforms['blurAmount'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Blur Amount:</label>
+                <input type="range" id="${sliderId}" min="0.5" max="8" step="0.5" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                passes.blur.uniforms['blurAmount'].value = value;
+            });
+        }
+        // Add options for sharpen shader
+        else if (selectedShader === 'sharpen') {
+            const sliderId = 'sharpen-strength-slider';
+            const valueId = 'sharpen-strength-value';
+            const initialValue = passes.sharpen.uniforms['strength'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Strength:</label>
+                <input type="range" id="${sliderId}" min="0.1" max="3" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                passes.sharpen.uniforms['strength'].value = value;
+            });
+        }
+        // Add options for neon shader
+        else if (selectedShader === 'neon') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="neon-threshold-slider">Threshold:</label>
+                    <input type="range" id="neon-threshold-slider" min="0.1" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                    <span id="neon-threshold-value">0.5</span>
+                </div>
+                <div>
+                    <label for="neon-intensity-slider">Intensity:</label>
+                    <input type="range" id="neon-intensity-slider" min="0.5" max="5" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                    <span id="neon-intensity-value">2.0</span>
+                </div>
+            `;
+            document.getElementById('neon-threshold-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('neon-threshold-value').textContent = value.toFixed(2);
+                passes.neon.uniforms['threshold'].value = value;
+            });
+            document.getElementById('neon-intensity-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('neon-intensity-value').textContent = value.toFixed(1);
+                passes.neon.uniforms['intensity'].value = value;
+            });
+        }
+        // Add options for watercolor shader
+        else if (selectedShader === 'watercolor') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="watercolor-paintiness-slider">Paintiness:</label>
+                    <input type="range" id="watercolor-paintiness-slider" min="1" max="8" step="0.5" value="3" style="width: 150px; vertical-align: middle;">
+                    <span id="watercolor-paintiness-value">3.0</span>
+                </div>
+                <div>
+                    <label for="watercolor-colors-slider">Color Levels:</label>
+                    <input type="range" id="watercolor-colors-slider" min="2" max="16" step="1" value="8" style="width: 150px; vertical-align: middle;">
+                    <span id="watercolor-colors-value">8</span>
+                </div>
+            `;
+            document.getElementById('watercolor-paintiness-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('watercolor-paintiness-value').textContent = value.toFixed(1);
+                passes.watercolor.uniforms['paintiness'].value = value;
+            });
+            document.getElementById('watercolor-colors-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('watercolor-colors-value').textContent = value;
+                passes.watercolor.uniforms['colorReduction'].value = value;
+            });
+        }
+        // Add options for halftone shader
+        else if (selectedShader === 'halftone') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="halftone-size-slider">Dot Size:</label>
+                    <input type="range" id="halftone-size-slider" min="2" max="16" step="0.5" value="4" style="width: 150px; vertical-align: middle;">
+                    <span id="halftone-size-value">4.0</span>
+                </div>
+                <div>
+                    <label for="halftone-angle-slider">Angle:</label>
+                    <input type="range" id="halftone-angle-slider" min="0" max="6.28" step="0.1" value="0.785" style="width: 150px; vertical-align: middle;">
+                    <span id="halftone-angle-value">0.8</span>
+                </div>
+            `;
+            document.getElementById('halftone-size-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('halftone-size-value').textContent = value.toFixed(1);
+                passes.halftone.uniforms['dotSize'].value = value;
+            });
+            document.getElementById('halftone-angle-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('halftone-angle-value').textContent = value.toFixed(1);
+                passes.halftone.uniforms['angle'].value = value;
+            });
+        }
+        // Add options for fisheye shader
+        else if (selectedShader === 'fisheye') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="fisheye-strength-slider">Strength:</label>
+                    <input type="range" id="fisheye-strength-slider" min="0.1" max="2" step="0.1" value="0.5" style="width: 150px; vertical-align: middle;">
+                    <span id="fisheye-strength-value">0.5</span>
+                </div>
+                <div>
+                    <label for="fisheye-cylindrical-slider">Cylindrical:</label>
+                    <input type="range" id="fisheye-cylindrical-slider" min="0" max="1" step="0.1" value="0" style="width: 150px; vertical-align: middle;">
+                    <span id="fisheye-cylindrical-value">0.0</span>
+                </div>
+            `;
+            document.getElementById('fisheye-strength-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('fisheye-strength-value').textContent = value.toFixed(1);
+                passes.fisheye.uniforms['strength'].value = value;
+            });
+            document.getElementById('fisheye-cylindrical-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('fisheye-cylindrical-value').textContent = value.toFixed(1);
+                passes.fisheye.uniforms['cylindrical'].value = value;
+            });
+        }
+        // Add options for bloom shader
+        else if (selectedShader === 'bloom') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="bloom-threshold-slider">Threshold:</label>
+                    <input type="range" id="bloom-threshold-slider" min="0.1" max="1" step="0.05" value="0.8" style="width: 150px; vertical-align: middle;">
+                    <span id="bloom-threshold-value">0.8</span>
+                </div>
+                <div>
+                    <label for="bloom-intensity-slider">Intensity:</label>
+                    <input type="range" id="bloom-intensity-slider" min="0.5" max="4" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                    <span id="bloom-intensity-value">1.5</span>
+                </div>
+                <div>
+                    <label for="bloom-radius-slider">Radius:</label>
+                    <input type="range" id="bloom-radius-slider" min="1" max="8" step="0.5" value="3" style="width: 150px; vertical-align: middle;">
+                    <span id="bloom-radius-value">3.0</span>
+                </div>
+            `;
+            document.getElementById('bloom-threshold-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('bloom-threshold-value').textContent = value.toFixed(2);
+                passes.bloom.uniforms['threshold'].value = value;
+            });
+            document.getElementById('bloom-intensity-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('bloom-intensity-value').textContent = value.toFixed(1);
+                passes.bloom.uniforms['intensity'].value = value;
+            });
+            document.getElementById('bloom-radius-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('bloom-radius-value').textContent = value.toFixed(1);
+                passes.bloom.uniforms['radius'].value = value;
+            });
+        }
+        // Add options for game boy shader
+        else if (selectedShader === 'gameboy') {
+            const sliderId = 'gameboy-contrast-slider';
+            const valueId = 'gameboy-contrast-value';
+            const initialValue = passes.gameboy.uniforms['contrast'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Contrast:</label>
+                <input type="range" id="${sliderId}" min="0.5" max="3" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                passes.gameboy.uniforms['contrast'].value = value;
+            });
+        }
+        // Add options for depth of field shader
+        else if (selectedShader === 'dof') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="dof-focus-slider">Focus Distance:</label>
+                    <input type="range" id="dof-focus-slider" min="0" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                    <span id="dof-focus-value">0.5</span>
+                </div>
+                <div>
+                    <label for="dof-range-slider">Focus Range:</label>
+                    <input type="range" id="dof-range-slider" min="0.1" max="1" step="0.05" value="0.3" style="width: 150px; vertical-align: middle;">
+                    <span id="dof-range-value">0.3</span>
+                </div>
+                <div>
+                    <label for="dof-blur-slider">Blur Amount:</label>
+                    <input type="range" id="dof-blur-slider" min="1" max="8" step="0.5" value="3" style="width: 150px; vertical-align: middle;">
+                    <span id="dof-blur-value">3.0</span>
+                </div>
+            `;
+            document.getElementById('dof-focus-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('dof-focus-value').textContent = value.toFixed(2);
+                passes.dof.uniforms['focusDistance'].value = value;
+            });
+            document.getElementById('dof-range-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('dof-range-value').textContent = value.toFixed(2);
+                passes.dof.uniforms['focusRange'].value = value;
+            });
+            document.getElementById('dof-blur-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('dof-blur-value').textContent = value.toFixed(1);
+                passes.dof.uniforms['blurAmount'].value = value;
+            });
+        }
+        // Add options for wave shader
+        else if (selectedShader === 'wave') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="wave-frequency-slider">Frequency:</label>
+                    <input type="range" id="wave-frequency-slider" min="5" max="50" step="1" value="10" style="width: 150px; vertical-align: middle;">
+                    <span id="wave-frequency-value">10</span>
+                </div>
+                <div>
+                    <label for="wave-amplitude-slider">Amplitude:</label>
+                    <input type="range" id="wave-amplitude-slider" min="0.005" max="0.1" step="0.005" value="0.02" style="width: 150px; vertical-align: middle;">
+                    <span id="wave-amplitude-value">0.02</span>
+                </div>
+                <div>
+                    <label for="wave-speed-slider">Speed:</label>
+                    <input type="range" id="wave-speed-slider" min="0.5" max="5" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                    <span id="wave-speed-value">2.0</span>
+                </div>
+            `;
+            document.getElementById('wave-frequency-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('wave-frequency-value').textContent = value;
+                passes.wave.uniforms['frequency'].value = value;
+            });
+            document.getElementById('wave-amplitude-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('wave-amplitude-value').textContent = value.toFixed(3);
+                passes.wave.uniforms['amplitude'].value = value;
+            });
+            document.getElementById('wave-speed-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('wave-speed-value').textContent = value.toFixed(1);
+                passes.wave.uniforms['speed'].value = value;
             });
         }
     });

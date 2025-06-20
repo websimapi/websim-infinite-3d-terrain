@@ -804,3 +804,421 @@ export const MatrixShader = {
             gl_FragColor = vec4(finalColor, color.a);
         }`
 };
+
+// Blur Shader
+export const BlurShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'blurAmount': { value: 2.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float blurAmount;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texelSize = vec2(1.0) / resolution;
+            vec4 color = vec4(0.0);
+            float total = 0.0;
+            
+            for (float x = -blurAmount; x <= blurAmount; x++) {
+                for (float y = -blurAmount; y <= blurAmount; y++) {
+                    vec2 offset = vec2(x, y) * texelSize;
+                    float weight = 1.0 - (abs(x) + abs(y)) / (blurAmount * 2.0);
+                    color += texture2D(tDiffuse, vUv + offset) * weight;
+                    total += weight;
+                }
+            }
+            
+            gl_FragColor = color / total;
+        }`
+};
+
+// Sharpen Shader
+export const SharpenShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'strength': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float strength;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texelSize = vec2(1.0) / resolution;
+            
+            vec4 center = texture2D(tDiffuse, vUv);
+            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texelSize.y));
+            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texelSize.y));
+            vec4 left = texture2D(tDiffuse, vUv - vec2(texelSize.x, 0.0));
+            vec4 right = texture2D(tDiffuse, vUv + vec2(texelSize.x, 0.0));
+            
+            vec4 sharpened = center * (1.0 + 4.0 * strength) - (up + down + left + right) * strength;
+            
+            gl_FragColor = clamp(sharpened, 0.0, 1.0);
+        }`
+};
+
+// Neon Glow Shader
+export const NeonShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'glowColor': { value: new THREE.Color(0x00ffff) },
+        'intensity': { value: 2.0 },
+        'threshold': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform vec3 glowColor;
+        uniform float intensity;
+        uniform float threshold;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            vec2 texelSize = vec2(1.0) / resolution;
+            vec4 glow = vec4(0.0);
+            
+            if (luminance > threshold) {
+                for (float x = -2.0; x <= 2.0; x++) {
+                    for (float y = -2.0; y <= 2.0; y++) {
+                        vec2 offset = vec2(x, y) * texelSize * 2.0;
+                        glow += texture2D(tDiffuse, vUv + offset) * 0.04;
+                    }
+                }
+                glow *= intensity;
+                glow.rgb *= glowColor;
+            }
+            
+            gl_FragColor = color + glow;
+        }`
+};
+
+// Watercolor Shader
+export const WatercolorShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'paintiness': { value: 3.0 },
+        'colorReduction': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float paintiness;
+        uniform float colorReduction;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 texelSize = vec2(1.0) / resolution;
+            vec4 color = vec4(0.0);
+            float totalWeight = 0.0;
+            
+            for (float x = -paintiness; x <= paintiness; x++) {
+                for (float y = -paintiness; y <= paintiness; y++) {
+                    vec2 offset = vec2(x, y) * texelSize * random(vUv + vec2(x, y));
+                    float weight = 1.0 - length(vec2(x, y)) / paintiness;
+                    color += texture2D(tDiffuse, vUv + offset) * weight;
+                    totalWeight += weight;
+                }
+            }
+            
+            color /= totalWeight;
+            
+            // Color reduction for watercolor effect
+            color.r = floor(color.r * colorReduction) / colorReduction;
+            color.g = floor(color.g * colorReduction) / colorReduction;
+            color.b = floor(color.b * colorReduction) / colorReduction;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Halftone Shader
+export const HalftoneShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'dotSize': { value: 4.0 },
+        'angle': { value: 0.785398 } // 45 degrees
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float dotSize;
+        uniform float angle;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            vec2 rotatedUV = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * (vUv * resolution);
+            vec2 grid = floor(rotatedUV / dotSize);
+            vec2 gridUV = mod(rotatedUV, dotSize) / dotSize;
+            
+            float dist = distance(gridUV, vec2(0.5));
+            float radius = luminance * 0.5;
+            
+            float halftone = smoothstep(radius, radius + 0.1, dist);
+            
+            gl_FragColor = vec4(vec3(halftone), color.a);
+        }`
+};
+
+// Fisheye Shader
+export const FisheyeShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'strength': { value: 0.5 },
+        'cylindrical': { value: 0.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float strength;
+        uniform float cylindrical;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 coord = vUv * 2.0 - 1.0;
+            float distance = length(coord);
+            
+            if (distance < 1.0) {
+                float distortion = pow(distance, strength);
+                coord = coord * distortion;
+                coord = coord * 0.5 + 0.5;
+                
+                // Add cylindrical distortion
+                if (cylindrical > 0.0) {
+                    coord.x = mix(coord.x, pow(coord.x, 1.0 + cylindrical), abs(coord.y - 0.5) * 2.0);
+                }
+                
+                gl_FragColor = texture2D(tDiffuse, coord);
+            } else {
+                gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+            }
+        }`
+};
+
+// Bloom Shader
+export const BloomShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'threshold': { value: 0.8 },
+        'intensity': { value: 1.5 },
+        'radius': { value: 3.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float threshold;
+        uniform float intensity;
+        uniform float radius;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            vec4 bloom = vec4(0.0);
+            
+            vec2 texelSize = vec2(1.0) / resolution;
+            
+            for (float x = -radius; x <= radius; x++) {
+                for (float y = -radius; y <= radius; y++) {
+                    vec2 offset = vec2(x, y) * texelSize;
+                    vec4 sample = texture2D(tDiffuse, vUv + offset);
+                    float luminance = dot(sample.rgb, vec3(0.299, 0.587, 0.114));
+                    
+                    if (luminance > threshold) {
+                        float weight = 1.0 - length(vec2(x, y)) / radius;
+                        bloom += sample * weight * intensity;
+                    }
+                }
+            }
+            
+            gl_FragColor = color + bloom * 0.1;
+        }`
+};
+
+// Game Boy Shader
+export const GameBoyShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'contrast': { value: 1.2 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float contrast;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Game Boy green palette
+            vec3 color1 = vec3(0.06, 0.22, 0.06);  // Dark green
+            vec3 color2 = vec3(0.18, 0.38, 0.18);  // Medium dark green
+            vec3 color3 = vec3(0.42, 0.58, 0.42);  // Medium light green
+            vec3 color4 = vec3(0.73, 0.83, 0.73);  // Light green
+            
+            luminance = ((luminance - 0.5) * contrast) + 0.5;
+            
+            vec3 finalColor;
+            if (luminance < 0.25) finalColor = color1;
+            else if (luminance < 0.5) finalColor = color2;
+            else if (luminance < 0.75) finalColor = color3;
+            else finalColor = color4;
+            
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};
+
+// Depth of Field Shader
+export const DepthOfFieldShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'focusDistance': { value: 0.5 },
+        'focusRange': { value: 0.3 },
+        'blurAmount': { value: 3.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float focusDistance;
+        uniform float focusRange;
+        uniform float blurAmount;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Simple depth approximation based on luminance and distance from center
+            float depth = length(vUv - vec2(0.5)) * 2.0;
+            float blur = abs(depth - focusDistance) / focusRange;
+            blur = clamp(blur, 0.0, 1.0) * blurAmount;
+            
+            if (blur > 0.1) {
+                vec2 texelSize = vec2(1.0) / resolution;
+                vec4 blurColor = vec4(0.0);
+                float total = 0.0;
+                
+                for (float x = -blur; x <= blur; x++) {
+                    for (float y = -blur; y <= blur; y++) {
+                        vec2 offset = vec2(x, y) * texelSize;
+                        float weight = 1.0 - length(vec2(x, y)) / blur;
+                        blurColor += texture2D(tDiffuse, vUv + offset) * weight;
+                        total += weight;
+                    }
+                }
+                
+                color = blurColor / total;
+            }
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Wave Distortion Shader
+export const WaveShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'frequency': { value: 10.0 },
+        'amplitude': { value: 0.02 },
+        'speed': { value: 2.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float frequency;
+        uniform float amplitude;
+        uniform float speed;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Create wave distortion
+            float wave1 = sin(uv.x * frequency + time * speed) * amplitude;
+            float wave2 = cos(uv.y * frequency * 0.7 + time * speed * 1.3) * amplitude * 0.5;
+            
+            uv.x += wave1;
+            uv.y += wave2;
+            
+            gl_FragColor = texture2D(tDiffuse, uv);
+        }`
+};

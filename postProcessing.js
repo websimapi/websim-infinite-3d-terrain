@@ -7,7 +7,9 @@ import {
     GlitchShader, FilmGrainShader, SepiaShader, CRTShader, PosterizeShader,
     InvertShader, EmbossShader, CrossHatchShader, OutlineShader, ThermalShader,
     ChromaticAberrationShader, MosaicShader, OilPaintingShader, ColorShiftShader,
-    VignetteShader, MatrixShader
+    VignetteShader, MatrixShader, BlurShader, SharpenShader, NeonShader,
+    WatercolorShader, HalftoneShader, FisheyeShader, BloomShader, GameBoyShader,
+    DepthOfFieldShader, WaveShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -130,6 +132,63 @@ export function setupPostProcessing(renderer, scene, camera) {
     matrixPass.enabled = false;
     composer.addPass(matrixPass);
 
+    // Blur Pass
+    const blurPass = new ShaderPass(BlurShader);
+    blurPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    blurPass.enabled = false;
+    composer.addPass(blurPass);
+
+    // Sharpen Pass
+    const sharpenPass = new ShaderPass(SharpenShader);
+    sharpenPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    sharpenPass.enabled = false;
+    composer.addPass(sharpenPass);
+
+    // Neon Pass
+    const neonPass = new ShaderPass(NeonShader);
+    neonPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    neonPass.enabled = false;
+    composer.addPass(neonPass);
+
+    // Watercolor Pass
+    const watercolorPass = new ShaderPass(WatercolorShader);
+    watercolorPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    watercolorPass.enabled = false;
+    composer.addPass(watercolorPass);
+
+    // Halftone Pass
+    const halftonePass = new ShaderPass(HalftoneShader);
+    halftonePass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    halftonePass.enabled = false;
+    composer.addPass(halftonePass);
+
+    // Fisheye Pass
+    const fisheyePass = new ShaderPass(FisheyeShader);
+    fisheyePass.enabled = false;
+    composer.addPass(fisheyePass);
+
+    // Bloom Pass
+    const bloomPass = new ShaderPass(BloomShader);
+    bloomPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    bloomPass.enabled = false;
+    composer.addPass(bloomPass);
+
+    // Game Boy Pass
+    const gameboyPass = new ShaderPass(GameBoyShader);
+    gameboyPass.enabled = false;
+    composer.addPass(gameboyPass);
+
+    // Depth of Field Pass
+    const dofPass = new ShaderPass(DepthOfFieldShader);
+    dofPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    dofPass.enabled = false;
+    composer.addPass(dofPass);
+
+    // Wave Pass
+    const wavePass = new ShaderPass(WaveShader);
+    wavePass.enabled = false;
+    composer.addPass(wavePass);
+
     return {
         composer,
         passes: {
@@ -153,7 +212,17 @@ export function setupPostProcessing(renderer, scene, camera) {
             oilpainting: oilPaintingPass,
             colorshift: colorShiftPass,
             vignette: vignettePass,
-            matrix: matrixPass
+            matrix: matrixPass,
+            blur: blurPass,
+            sharpen: sharpenPass,
+            neon: neonPass,
+            watercolor: watercolorPass,
+            halftone: halftonePass,
+            fisheye: fisheyePass,
+            bloom: bloomPass,
+            gameboy: gameboyPass,
+            dof: dofPass,
+            wave: wavePass
         }
     };
 }
@@ -169,6 +238,13 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.mosaic) passes.mosaic.uniforms['resolution'].value.set(width, height);
     if(passes.oilpainting) passes.oilpainting.uniforms['resolution'].value.set(width, height);
     if(passes.matrix) passes.matrix.uniforms['resolution'].value.set(width, height);
+    if(passes.blur) passes.blur.uniforms['resolution'].value.set(width, height);
+    if(passes.sharpen) passes.sharpen.uniforms['resolution'].value.set(width, height);
+    if(passes.neon) passes.neon.uniforms['resolution'].value.set(width, height);
+    if(passes.watercolor) passes.watercolor.uniforms['resolution'].value.set(width, height);
+    if(passes.halftone) passes.halftone.uniforms['resolution'].value.set(width, height);
+    if(passes.bloom) passes.bloom.uniforms['resolution'].value.set(width, height);
+    if(passes.dof) passes.dof.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -189,5 +265,8 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     }
     if (passes.matrix.enabled) {
         passes.matrix.uniforms.time.value = elapsedTime;
+    }
+    if (passes.wave && passes.wave.enabled) {
+        passes.wave.uniforms.time.value = elapsedTime;
     }
 }
