@@ -1,8 +1,39 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 let camera, scene, renderer, controls;
 let plane, grid;
+
+// --- Admin Panel & Debug Log ---
+const adminPanel = document.getElementById('admin-panel');
+const debugLogElement = document.getElementById('debug-log');
+const meshUploadInput = document.getElementById('mesh-upload');
+
+function log(message) {
+    if (typeof message === 'object') {
+        message = JSON.stringify(message, null, 2);
+    }
+    debugLogElement.textContent += `> ${message}\n`;
+    debugLogElement.scrollTop = debugLogElement.scrollHeight;
+}
+
+// Redirect console.log to our debug panel
+const originalConsoleLog = console.log;
+console.log = function(...args) {
+    originalConsoleLog.apply(console, args);
+    log(args.join(' '));
+};
+
+window.addEventListener('keydown', (event) => {
+    if (event.key === '`' || event.key === '~') {
+        event.preventDefault();
+        const isHidden = adminPanel.style.display === 'none';
+        adminPanel.style.display = isHidden ? 'block' : 'none';
+        log(`Admin panel ${isHidden ? 'opened' : 'closed'}.`);
+    }
+});
+// --- End Admin Panel ---
 
 function init() {
     // Scene
@@ -28,6 +59,9 @@ function init() {
     controls.minDistance = 5;
     controls.maxDistance = 500;
     controls.maxPolarAngle = Math.PI / 2 - 0.05; // Prevent camera from going below the ground
+
+    // Setup Mesh Uploader
+    setupMeshUploader();
 
     // Lighting
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
@@ -59,7 +93,57 @@ function init() {
     // Window Resize Handler
     window.addEventListener('resize', onWindowResize, false);
 
+    console.log("Scene initialized. Press '~' to open admin panel.");
+
     animate();
+}
+
+function setupMeshUploader() {
+    const loader = new GLTFLoader();
+
+    meshUploadInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) {
+            return;
+        }
+
+        const url = URL.createObjectURL(file);
+        console.log(`Loading model: ${file.name}`);
+
+        loader.load(url, (gltf) => {
+            console.log("Model loaded successfully.");
+            const model = gltf.scene;
+
+            // Position model in front of the camera
+            const distance = 20;
+            const vector = new THREE.Vector3(0, 0, -1);
+            vector.applyQuaternion(camera.quaternion);
+            model.position.copy(camera.position).add(vector.multiplyScalar(distance));
+            model.position.y = 0; // Place on the ground
+
+            // Enable shadows for all meshes in the model
+            model.traverse(function (child) {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                }
+            });
+
+            scene.add(model);
+            URL.revokeObjectURL(url); // Clean up
+            meshUploadInput.value = ''; // Reset input
+        }, 
+        (xhr) => { // onProgress
+            if(xhr.lengthComputable) {
+                const percentComplete = xhr.loaded / xhr.total * 100;
+                console.log(`Model loading: ${Math.round(percentComplete, 2)}% downloaded`);
+            }
+        }, 
+        (error) => {
+            console.error('An error happened during model loading:', error);
+            URL.revokeObjectURL(url); // Clean up
+        });
+    });
 }
 
 function onWindowResize() {
@@ -89,4 +173,3 @@ function animate() {
 }
 
 init();
-

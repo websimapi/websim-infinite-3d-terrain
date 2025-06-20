@@ -9,13 +9,68 @@
             margin: 0;
             overflow: hidden;
             background-color: #000;
+            font-family: sans-serif;
         }
         canvas {
             display: block;
         }
+        #admin-panel {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            width: 350px;
+            max-height: 90vh;
+            background-color: rgba(40, 40, 40, 0.85);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            z-index: 1000;
+            font-family: monospace;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        #admin-panel h2, #admin-panel h3 {
+            margin-top: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        #debug-log-container {
+            margin-top: 10px;
+        }
+        #debug-log {
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #0f0;
+            padding: 10px;
+            height: 200px;
+            overflow-y: scroll;
+            border-radius: 3px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9em;
+        }
+        #upload-container {
+            margin-top: 20px;
+        }
+        #upload-container input {
+            width: 100%;
+        }
     </style>
 </head>
 <body>
+    <div id="admin-panel" style="display: none;">
+        <h2>Admin Panel</h2>
+        <div id="debug-log-container">
+            <h3>Debug Log</h3>
+            <pre id="debug-log"></pre>
+        </div>
+        <div id="upload-container">
+            <h3>Upload Mesh</h3>
+            <p>Select a .glb or .gltf file to add to the scene.</p>
+            <input type="file" id="mesh-upload" accept=".glb, .gltf">
+        </div>
+    </div>
+
     <script type="importmap">
     {
         "imports": {
