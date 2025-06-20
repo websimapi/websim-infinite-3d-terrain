@@ -1,0 +1,264 @@
+import * as THREE from 'three';
+
+// Oil Painting Shader
+export const OilPaintingShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'radius': { value: 4.0 },
+        'intensity': { value: 20.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float radius;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 src_size = vec2(1.0) / resolution;
+            vec2 uv = vUv;
+            float n = float((int(radius) + 1) * (int(radius) + 1));
+            
+            vec3 m[4];
+            vec3 s[4];
+            for (int k = 0; k < 4; ++k) {
+                m[k] = vec3(0.0);
+                s[k] = vec3(0.0);
+            }
+            
+            for (int j = -int(radius); j <= 0; ++j)  {
+                for (int i = -int(radius); i <= 0; ++i)  {
+                    vec3 c = texture2D(tDiffuse, uv + vec2(i, j) * src_size).rgb;
+                    m[0] += c;
+                    s[0] += c * c;
+                }
+            }
+            
+            vec4 color = vec4(m[0] / n, 1.0);
+            gl_FragColor = color;
+        }`
+};
+
+// Watercolor Shader
+export const WatercolorShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'paintiness': { value: 3.0 },
+        'colorReduction': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float paintiness;
+        uniform float colorReduction;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 texelSize = vec2(1.0) / resolution;
+            vec4 color = vec4(0.0);
+            float totalWeight = 0.0;
+            
+            for (float x = -paintiness; x <= paintiness; x++) {
+                for (float y = -paintiness; y <= paintiness; y++) {
+                    vec2 offset = vec2(x, y) * texelSize * random(vUv + vec2(x, y));
+                    float weight = 1.0 - length(vec2(x, y)) / paintiness;
+                    color += texture2D(tDiffuse, vUv + offset) * weight;
+                    totalWeight += weight;
+                }
+            }
+            
+            color /= totalWeight;
+            
+            // Color reduction for watercolor effect
+            color.r = floor(color.r * colorReduction) / colorReduction;
+            color.g = floor(color.g * colorReduction) / colorReduction;
+            color.b = floor(color.b * colorReduction) / colorReduction;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Cross Hatch Shader
+export const CrossHatchShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'hatchingY': { value: 5.0 },
+        'linesWidth': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float hatchingY;
+        uniform float linesWidth;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            vec3 tc = vec3(1.0, 1.0, 1.0);
+            
+            if (lum < 1.00) {
+                if (mod(gl_FragCoord.x + gl_FragCoord.y, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.75) {
+                if (mod(gl_FragCoord.x - gl_FragCoord.y, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.50) {
+                if (mod(gl_FragCoord.x + gl_FragCoord.y - hatchingY, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.3) {
+                if (mod(gl_FragCoord.x - gl_FragCoord.y - hatchingY, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            gl_FragColor = vec4(tc, color.a);
+        }`
+};
+
+// Halftone Shader
+export const HalftoneShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'dotSize': { value: 4.0 },
+        'angle': { value: 0.785398 } // 45 degrees
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float dotSize;
+        uniform float angle;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            vec2 rotatedUV = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * (vUv * resolution);
+            vec2 grid = floor(rotatedUV / dotSize);
+            vec2 gridUV = mod(rotatedUV, dotSize) / dotSize;
+            
+            float dist = distance(gridUV, vec2(0.5));
+            float radius = luminance * 0.5;
+            
+            float halftone = smoothstep(radius, radius + 0.1, dist);
+            
+            gl_FragColor = vec4(vec3(halftone), color.a);
+        }`
+};
+
+// Mosaic Shader
+export const MosaicShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'tileSize': { value: 20.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float tileSize;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 tileNum = floor(vUv * resolution / tileSize);
+            vec2 tileCenter = (tileNum + 0.5) * tileSize / resolution;
+            
+            gl_FragColor = texture2D(tDiffuse, tileCenter);
+        }`
+};
+
+// ASCII Shader
+export const ASCIIShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'u_resolution': { value: new THREE.Vector2() },
+        'u_char_scale': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 u_resolution;
+        uniform float u_char_scale;
+        varying vec2 vUv;
+
+        // Simple character map lookup
+        float getChar(float brightness) {
+            if (brightness > 0.9) return 32.0;  // space
+            if (brightness > 0.8) return 46.0;  // .
+            if (brightness > 0.7) return 58.0;  // :
+            if (brightness > 0.6) return 42.0;  // *
+            if (brightness > 0.4) return 43.0;  // +
+            if (brightness > 0.2) return 61.0;  // =
+            if (brightness > 0.1) return 35.0;  // #
+            return 64.0;                        // @
+        }
+
+        void main() {
+            vec2 cell = floor(vUv * u_resolution / u_char_scale);
+            vec2 cell_uv = cell * u_char_scale / u_resolution;
+            vec4 sample_color = texture2D(tDiffuse, cell_uv);
+            float brightness = dot(sample_color.rgb, vec3(0.299, 0.587, 0.114));
+
+            float char_code = getChar(brightness);
+            
+            // This is a placeholder; real ASCII rendering is complex.
+            // We simulate it by creating a pattern based on the character code.
+            float pattern = mod(char_code, 16.0) / 16.0;
+
+            gl_FragColor = vec4(vec3(pattern * sample_color.r, pattern * sample_color.g, pattern * sample_color.b), sample_color.a);
+        }`
+};

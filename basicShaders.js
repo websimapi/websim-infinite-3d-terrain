@@ -1,0 +1,227 @@
+import * as THREE from 'three';
+
+// Toon Shader
+export const ToonShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float gray = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            float levels = 4.0; // Number of color levels
+            float quantized = floor(gray * levels) / levels;
+            gl_FragColor = vec4(vec3(quantized), color.a);
+        }`
+};
+
+// Sepia Shader
+export const SepiaShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'amount': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float amount;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec3 sepia = vec3(
+                dot(color.rgb, vec3(0.393, 0.769, 0.189)),
+                dot(color.rgb, vec3(0.349, 0.686, 0.168)),
+                dot(color.rgb, vec3(0.272, 0.534, 0.131))
+            );
+            
+            gl_FragColor = vec4(mix(color.rgb, sepia, amount), color.a);
+        }`
+};
+
+// Invert Colors Shader
+export const InvertShader = {
+    uniforms: {
+        'tDiffuse': { value: null }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            gl_FragColor = vec4(1.0 - color.rgb, color.a);
+        }`
+};
+
+// Posterization Shader
+export const PosterizeShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'levels': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float levels;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            color.r = floor(color.r * levels) / levels;
+            color.g = floor(color.g * levels) / levels;
+            color.b = floor(color.b * levels) / levels;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Pixelation Shader
+export const PixelShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'pixelSize': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float pixelSize;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 dxy = pixelSize / resolution;
+            vec2 coord = dxy * floor(vUv / dxy);
+            gl_FragColor = texture2D(tDiffuse, coord);
+        }`
+};
+
+// Game Boy Shader
+export const GameBoyShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'contrast': { value: 1.2 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float contrast;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Game Boy green palette
+            vec3 color1 = vec3(0.06, 0.22, 0.06);  // Dark green
+            vec3 color2 = vec3(0.18, 0.38, 0.18);  // Medium dark green
+            vec3 color3 = vec3(0.42, 0.58, 0.42);  // Medium light green
+            vec3 color4 = vec3(0.73, 0.83, 0.73);  // Light green
+            
+            luminance = ((luminance - 0.5) * contrast) + 0.5;
+            
+            vec3 finalColor;
+            if (luminance < 0.25) finalColor = color1;
+            else if (luminance < 0.5) finalColor = color2;
+            else if (luminance < 0.75) finalColor = color3;
+            else finalColor = color4;
+            
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};
+
+// Vignette Shader
+export const VignetteShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'darkness': { value: 1.0 },
+        'offset': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float darkness;
+        uniform float offset;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec2 uv = (vUv - vec2(0.5)) * vec2(offset);
+            float vignette = 1.0 - dot(uv, uv);
+            vignette = clamp(pow(vignette, darkness), 0.0, 1.0);
+            
+            color.rgb *= vignette;
+            gl_FragColor = color;
+        }`
+};
+
+// Chromatic Aberration Shader
+export const ChromaticAberrationShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'amount': { value: 0.005 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float amount;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 offset = (vUv - 0.5) * amount;
+            
+            float r = texture2D(tDiffuse, vUv + offset).r;
+            float g = texture2D(tDiffuse, vUv).g;
+            float b = texture2D(tDiffuse, vUv - offset).b;
+            
+            gl_FragColor = vec4(r, g, b, 1.0);
+        }`
+};
