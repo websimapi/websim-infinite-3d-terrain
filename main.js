@@ -44,6 +44,7 @@ function init() {
     // Camera
     camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 15, 40);
+    camera.lookAt(0, 5, 0);
 
     // Renderer
     renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -114,12 +115,38 @@ function setupMeshUploader() {
             console.log("Model loaded successfully.");
             const model = gltf.scene;
 
-            // Position model in front of the camera
-            const distance = 20;
-            const vector = new THREE.Vector3(0, 0, -1);
-            vector.applyQuaternion(camera.quaternion);
-            model.position.copy(camera.position).add(vector.multiplyScalar(distance));
-            model.position.y = 0; // Place on the ground
+            // --- Normalize and Center Model ---
+            // 1. Calculate bounding box
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // 2. Rescale model to a standard size
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const desiredSize = 10.0;
+            const scale = desiredSize / maxDim;
+            model.scale.set(scale, scale, scale);
+
+            // 3. Center the model's geometry at its origin
+            // We need to do this *after* scaling to get the new center.
+            const newBox = new THREE.Box3().setFromObject(model);
+            const newCenter = newBox.getCenter(new THREE.Vector3());
+            model.position.sub(newCenter);
+
+            // --- Position Model in Scene ---
+            // Place model in front of the camera on the ground plane
+            const distance = 25;
+            const cameraDirection = new THREE.Vector3();
+            camera.getWorldDirection(cameraDirection);
+            
+            const spawnPoint = new THREE.Vector3().copy(camera.position).add(cameraDirection.multiplyScalar(distance));
+            
+            // Get final size for correct ground placement
+            const finalBox = new THREE.Box3().setFromObject(model);
+            const finalSize = finalBox.getSize(new THREE.Vector3());
+            
+            model.position.copy(spawnPoint);
+            model.position.y = finalSize.y / 2; // Adjust for model height to sit on the plane
 
             // Enable shadows for all meshes in the model
             model.traverse(function (child) {
@@ -130,6 +157,8 @@ function setupMeshUploader() {
             });
 
             scene.add(model);
+            console.log(`Model ${file.name} added to the scene.`);
+            
             URL.revokeObjectURL(url); // Clean up
             meshUploadInput.value = ''; // Reset input
         }, 
