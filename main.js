@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 let camera, scene, renderer, controls;
 let plane, grid;
 let composer, toonPass, asciiPass, sobelPass, pixelPass, nightVisionPass, glitchPass;
+let filmGrainPass, sepiaPass, crtPass, posterizePass, invertPass, embossPass, crossHatchPass;
 let clock = new THREE.Clock();
 
 // --- Admin Panel & Debug Log ---
@@ -422,6 +423,269 @@ const GlitchShader = {
         }`
 };
 
+// 7. Film Grain Shader
+const FilmGrainShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'intensity': { value: 0.5 },
+        'contrast': { value: 1.2 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float intensity;
+        uniform float contrast;
+        varying vec2 vUv;
+
+        float random(vec2 n) {
+            return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            float grain = random(vUv * time) * intensity;
+            color.rgb += grain - intensity * 0.5;
+            
+            // Apply contrast
+            color.rgb = ((color.rgb - 0.5) * contrast) + 0.5;
+            
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};
+
+// 8. Sepia Shader
+const SepiaShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'amount': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float amount;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec3 sepia = vec3(
+                dot(color.rgb, vec3(0.393, 0.769, 0.189)),
+                dot(color.rgb, vec3(0.349, 0.686, 0.168)),
+                dot(color.rgb, vec3(0.272, 0.534, 0.131))
+            );
+            
+            gl_FragColor = vec4(mix(color.rgb, sepia, amount), color.a);
+        }`
+};
+
+// 9. CRT Monitor Shader
+const CRTShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'curvature': { value: 2.0 },
+        'scanlineOpacity': { value: 0.4 },
+        'vignetteOpacity': { value: 0.3 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float curvature;
+        uniform float scanlineOpacity;
+        uniform float vignetteOpacity;
+        varying vec2 vUv;
+
+        vec2 curveRemapUV(vec2 uv) {
+            uv = uv * 2.0 - 1.0;
+            vec2 offset = abs(uv.yx) / vec2(curvature, curvature);
+            uv = uv + uv * offset * offset;
+            uv = uv * 0.5 + 0.5;
+            return uv;
+        }
+
+        void main() {
+            vec2 remappedUV = curveRemapUV(vUv);
+            vec4 color = texture2D(tDiffuse, remappedUV);
+            
+            // Vignette
+            vec2 vigUV = remappedUV * (1.0 - remappedUV.yx);
+            float vig = vigUV.x * vigUV.y * 15.0;
+            vig = pow(vig, vignetteOpacity);
+            
+            // Scanlines
+            float scanline = clamp(0.95 + 0.05 * cos(3.14159 * (remappedUV.y + 0.008) * resolution.y * 1.0), 0.0, 1.0);
+            float grille = 0.85 + 0.15 * clamp(1.5 * cos(3.14159 * remappedUV.x * resolution.x * 1.0), 0.0, 1.0);
+            
+            color.rgb *= scanline * grille * vig;
+            color.rgb *= (1.0 - scanlineOpacity * 0.5);
+            
+            gl_FragColor = color;
+        }`
+};
+
+// 10. Posterization Shader
+const PosterizeShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'levels': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float levels;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            color.r = floor(color.r * levels) / levels;
+            color.g = floor(color.g * levels) / levels;
+            color.b = floor(color.b * levels) / levels;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// 11. Invert Colors Shader
+const InvertShader = {
+    uniforms: {
+        'tDiffuse': { value: null }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            gl_FragColor = vec4(1.0 - color.rgb, color.a);
+        }`
+};
+
+// 12. Emboss Shader
+const EmbossShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'strength': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float strength;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texel = vec2(1.0 / resolution.x, 1.0 / resolution.y);
+            
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            float tl = texture2D(tDiffuse, vUv + texel * vec2(-1.0, -1.0)).r;
+            float tm = texture2D(tDiffuse, vUv + texel * vec2( 0.0, -1.0)).r;
+            float tr = texture2D(tDiffuse, vUv + texel * vec2( 1.0, -1.0)).r;
+            float ml = texture2D(tDiffuse, vUv + texel * vec2(-1.0,  0.0)).r;
+            float mm = texture2D(tDiffuse, vUv).r;
+            float mr = texture2D(tDiffuse, vUv + texel * vec2( 1.0,  0.0)).r;
+            float bl = texture2D(tDiffuse, vUv + texel * vec2(-1.0,  1.0)).r;
+            float bm = texture2D(tDiffuse, vUv + texel * vec2( 0.0,  1.0)).r;
+            float br = texture2D(tDiffuse, vUv + texel * vec2( 1.0,  1.0)).r;
+            
+            float emboss = (-2.0 * tl - tm + tr - ml + mm + mr - bl + bm + 2.0 * br) * strength;
+            
+            gl_FragColor = vec4(vec3(emboss + 0.5), color.a);
+        }`
+};
+
+// 13. Cross Hatch Shader
+const CrossHatchShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'hatchingY': { value: 5.0 },
+        'linesWidth': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float hatchingY;
+        uniform float linesWidth;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            vec3 tc = vec3(1.0, 1.0, 1.0);
+            
+            if (lum < 1.00) {
+                if (mod(gl_FragCoord.x + gl_FragCoord.y, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.75) {
+                if (mod(gl_FragCoord.x - gl_FragCoord.y, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.50) {
+                if (mod(gl_FragCoord.x + gl_FragCoord.y - hatchingY, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            if (lum < 0.3) {
+                if (mod(gl_FragCoord.x - gl_FragCoord.y - hatchingY, 10.0) == 0.0) {
+                    tc = vec3(0.0, 0.0, 0.0);
+                }
+            }
+            
+            gl_FragColor = vec4(tc, color.a);
+        }`
+};
+
 function setupPostProcessing() {
     composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
@@ -459,6 +723,44 @@ function setupPostProcessing() {
     glitchPass = new ShaderPass(GlitchShader);
     glitchPass.enabled = false;
     composer.addPass(glitchPass);
+
+    // Film Grain Pass
+    filmGrainPass = new ShaderPass(FilmGrainShader);
+    filmGrainPass.enabled = false;
+    composer.addPass(filmGrainPass);
+
+    // Sepia Pass
+    sepiaPass = new ShaderPass(SepiaShader);
+    sepiaPass.enabled = false;
+    composer.addPass(sepiaPass);
+
+    // CRT Pass
+    crtPass = new ShaderPass(CRTShader);
+    crtPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    crtPass.enabled = false;
+    composer.addPass(crtPass);
+
+    // Posterize Pass
+    posterizePass = new ShaderPass(PosterizeShader);
+    posterizePass.enabled = false;
+    composer.addPass(posterizePass);
+
+    // Invert Pass
+    invertPass = new ShaderPass(InvertShader);
+    invertPass.enabled = false;
+    composer.addPass(invertPass);
+
+    // Emboss Pass
+    embossPass = new ShaderPass(EmbossShader);
+    embossPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    embossPass.enabled = false;
+    composer.addPass(embossPass);
+
+    // Cross Hatch Pass
+    crossHatchPass = new ShaderPass(CrossHatchShader);
+    crossHatchPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    crossHatchPass.enabled = false;
+    composer.addPass(crossHatchPass);
 }
 
 function setupShaderControls() {
@@ -469,7 +771,14 @@ function setupShaderControls() {
         sobel: sobelPass,
         pixel: pixelPass,
         nightvision: nightVisionPass,
-        glitch: glitchPass
+        glitch: glitchPass,
+        filmgrain: filmGrainPass,
+        sepia: sepiaPass,
+        crt: crtPass,
+        posterize: posterizePass,
+        invert: invertPass,
+        emboss: embossPass,
+        crosshatch: crossHatchPass
     };
 
     shaderSelect.addEventListener('change', (event) => {
@@ -567,6 +876,120 @@ function setupShaderControls() {
                 glitchPass.uniforms['amount'].value = value;
             });
         }
+        // Add options for film grain shader
+        else if (selectedShader === 'filmgrain') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="grain-intensity-slider">Intensity:</label>
+                    <input type="range" id="grain-intensity-slider" min="0" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                    <span id="grain-intensity-value">0.5</span>
+                </div>
+                <div>
+                    <label for="grain-contrast-slider">Contrast:</label>
+                    <input type="range" id="grain-contrast-slider" min="0.5" max="2" step="0.1" value="1.2" style="width: 150px; vertical-align: middle;">
+                    <span id="grain-contrast-value">1.2</span>
+                </div>
+            `;
+            document.getElementById('grain-intensity-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('grain-intensity-value').textContent = value.toFixed(2);
+                filmGrainPass.uniforms['intensity'].value = value;
+            });
+            document.getElementById('grain-contrast-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('grain-contrast-value').textContent = value.toFixed(1);
+                filmGrainPass.uniforms['contrast'].value = value;
+            });
+        }
+        // Add options for sepia shader
+        else if (selectedShader === 'sepia') {
+            const sliderId = 'sepia-amount-slider';
+            const valueId = 'sepia-amount-value';
+            const initialValue = sepiaPass.uniforms['amount'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Amount:</label>
+                <input type="range" id="${sliderId}" min="0" max="1" step="0.05" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(2)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(2);
+                sepiaPass.uniforms['amount'].value = value;
+            });
+        }
+        // Add options for CRT shader
+        else if (selectedShader === 'crt') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="crt-curvature-slider">Curvature:</label>
+                    <input type="range" id="crt-curvature-slider" min="1" max="10" step="0.5" value="2" style="width: 150px; vertical-align: middle;">
+                    <span id="crt-curvature-value">2</span>
+                </div>
+                <div>
+                    <label for="crt-scanline-slider">Scanlines:</label>
+                    <input type="range" id="crt-scanline-slider" min="0" max="1" step="0.1" value="0.4" style="width: 150px; vertical-align: middle;">
+                    <span id="crt-scanline-value">0.4</span>
+                </div>
+            `;
+            document.getElementById('crt-curvature-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('crt-curvature-value').textContent = value.toFixed(1);
+                crtPass.uniforms['curvature'].value = value;
+            });
+            document.getElementById('crt-scanline-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('crt-scanline-value').textContent = value.toFixed(1);
+                crtPass.uniforms['scanlineOpacity'].value = value;
+            });
+        }
+        // Add options for posterize shader
+        else if (selectedShader === 'posterize') {
+            const sliderId = 'posterize-levels-slider';
+            const valueId = 'posterize-levels-value';
+            const initialValue = posterizePass.uniforms['levels'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Color Levels:</label>
+                <input type="range" id="${sliderId}" min="2" max="32" step="1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value;
+                posterizePass.uniforms['levels'].value = value;
+            });
+        }
+        // Add options for emboss shader
+        else if (selectedShader === 'emboss') {
+            const sliderId = 'emboss-strength-slider';
+            const valueId = 'emboss-strength-value';
+            const initialValue = embossPass.uniforms['strength'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Strength:</label>
+                <input type="range" id="${sliderId}" min="0.1" max="3" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                embossPass.uniforms['strength'].value = value;
+            });
+        }
+        // Add options for cross hatch shader
+        else if (selectedShader === 'crosshatch') {
+            const sliderId = 'crosshatch-y-slider';
+            const valueId = 'crosshatch-y-value';
+            const initialValue = crossHatchPass.uniforms['hatchingY'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Hatching Offset:</label>
+                <input type="range" id="${sliderId}" min="0" max="20" step="1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value;
+                crossHatchPass.uniforms['hatchingY'].value = value;
+            });
+        }
     });
 }
 
@@ -580,6 +1003,9 @@ function onWindowResize() {
     if(sobelPass) sobelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
     if(asciiPass) asciiPass.uniforms['u_resolution'].value.set(window.innerWidth, window.innerHeight);
     if(pixelPass) pixelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    if(crtPass) crtPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    if(embossPass) embossPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    if(crossHatchPass) crossHatchPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
 }
 
 function animate() {
@@ -594,6 +1020,9 @@ function animate() {
     }
     if (glitchPass.enabled) {
         glitchPass.uniforms.time.value = elapsedTime;
+    }
+    if (filmGrainPass.enabled) {
+        filmGrainPass.uniforms.time.value = elapsedTime;
     }
 
     controls.update();
