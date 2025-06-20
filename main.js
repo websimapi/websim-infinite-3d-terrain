@@ -7,7 +7,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 let camera, scene, renderer, controls;
 let plane, grid;
-let composer, toonPass, asciiPass, sobelPass;
+let composer, toonPass, asciiPass, sobelPass, pixelPass, nightVisionPass, glitchPass;
+let clock = new THREE.Clock();
 
 // --- Admin Panel & Debug Log ---
 const adminPanel = document.getElementById('admin-panel');
@@ -307,6 +308,120 @@ const SobelShader = {
         }`
 };
 
+// 4. Pixelation Shader
+const PixelShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'pixelSize': { value: 8.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float pixelSize;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 dxy = pixelSize / resolution;
+            vec2 coord = dxy * floor(vUv / dxy);
+            gl_FragColor = texture2D(tDiffuse, coord);
+        }`
+};
+
+// 5. Night Vision Shader
+const NightVisionShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'noiseAmount': { value: 0.05 },
+        'scanlineIntensity': { value: 0.1 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float noiseAmount;
+        uniform float scanlineIntensity;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 finalColor = vec3(0.0, luminance, 0.1) * 2.0;
+            
+            float noise = (random(vUv * time) - 0.5) * noiseAmount;
+            finalColor += noise;
+
+            float scanline = sin(vUv.y * 700.0) * scanlineIntensity;
+            finalColor -= scanline * finalColor;
+
+            gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), color.a);
+        }`
+};
+
+// 6. Glitch Shader
+const GlitchShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'amount': { value: 0.05 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float amount;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Block displacement
+            if (random(vec2(time, 2.0)) > 0.97 - amount * 0.2) {
+                float displacement = (random(uv) * 2.0 - 1.0) * 0.1 * amount;
+                uv.x += displacement;
+            }
+
+            // RGB Split
+            float r = texture2D(tDiffuse, uv + vec2(0.01, 0.0) * amount * random(vec2(time * 20.0, 0.0))).r;
+            float g = texture2D(tDiffuse, uv).g;
+            float b = texture2D(tDiffuse, uv - vec2(0.01, 0.0) * amount * random(vec2(time * 20.0, 0.0))).b;
+            
+            vec4 finalColor = vec4(r, g, b, 1.0);
+            
+            // Scanlines
+            if(random(vec2(time * 5.0, 5.0)) > 0.99 - amount * 0.1) {
+                finalColor.rgb *= 1.0 - random(uv.xx) * 0.5;
+            }
+
+            gl_FragColor = finalColor;
+        }`
+};
+
 function setupPostProcessing() {
     composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
@@ -328,6 +443,22 @@ function setupPostProcessing() {
     sobelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
     sobelPass.enabled = false;
     composer.addPass(sobelPass);
+
+    // Pixel Pass
+    pixelPass = new ShaderPass(PixelShader);
+    pixelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    pixelPass.enabled = false;
+    composer.addPass(pixelPass);
+    
+    // Night Vision Pass
+    nightVisionPass = new ShaderPass(NightVisionShader);
+    nightVisionPass.enabled = false;
+    composer.addPass(nightVisionPass);
+
+    // Glitch Pass
+    glitchPass = new ShaderPass(GlitchShader);
+    glitchPass.enabled = false;
+    composer.addPass(glitchPass);
 }
 
 function setupShaderControls() {
@@ -335,7 +466,10 @@ function setupShaderControls() {
         none: null,
         toon: toonPass,
         ascii: asciiPass,
-        sobel: sobelPass
+        sobel: sobelPass,
+        pixel: pixelPass,
+        nightvision: nightVisionPass,
+        glitch: glitchPass
     };
 
     shaderSelect.addEventListener('change', (event) => {
@@ -375,6 +509,64 @@ function setupShaderControls() {
                 log(`ASCII character size set to ${newSize}.`);
             });
         }
+        // Add options for pixel shader
+        else if (selectedShader === 'pixel') {
+            const sliderId = 'pixel-size-slider';
+            const valueId = 'pixel-size-value';
+            const initialValue = pixelPass.uniforms['pixelSize'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Pixel Size:</label>
+                <input type="range" id="${sliderId}" min="2" max="32" step="1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const newSize = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = newSize;
+                pixelPass.uniforms['pixelSize'].value = newSize;
+                log(`Pixel size set to ${newSize}.`);
+            });
+        }
+        // Add options for night vision shader
+        else if (selectedShader === 'nightvision') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="nv-noise-slider">Noise:</label>
+                    <input type="range" id="nv-noise-slider" min="0" max="0.5" step="0.01" value="0.05" style="width: 150px; vertical-align: middle;">
+                    <span id="nv-noise-value">0.05</span>
+                </div>
+                <div>
+                    <label for="nv-scanline-slider">Scanlines:</label>
+                    <input type="range" id="nv-scanline-slider" min="0" max="1" step="0.05" value="0.1" style="width: 150px; vertical-align: middle;">
+                    <span id="nv-scanline-value">0.1</span>
+                </div>
+            `;
+            document.getElementById('nv-noise-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('nv-noise-value').textContent = value.toFixed(2);
+                nightVisionPass.uniforms['noiseAmount'].value = value;
+            });
+            document.getElementById('nv-scanline-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('nv-scanline-value').textContent = value.toFixed(2);
+                nightVisionPass.uniforms['scanlineIntensity'].value = value;
+            });
+        }
+        // Add options for glitch shader
+        else if (selectedShader === 'glitch') {
+            const sliderId = 'glitch-amount-slider';
+            const valueId = 'glitch-amount-value';
+            const initialValue = glitchPass.uniforms['amount'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Amount:</label>
+                <input type="range" id="${sliderId}" min="0" max="0.3" step="0.01" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(2)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(2);
+                glitchPass.uniforms['amount'].value = value;
+            });
+        }
     });
 }
 
@@ -387,10 +579,22 @@ function onWindowResize() {
     // Update shader resolutions
     if(sobelPass) sobelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
     if(asciiPass) asciiPass.uniforms['u_resolution'].value.set(window.innerWidth, window.innerHeight);
+    if(pixelPass) pixelPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
 }
 
 function animate() {
     requestAnimationFrame(animate);
+
+    const deltaTime = clock.getDelta();
+    const elapsedTime = clock.getElapsedTime();
+
+    // Update time-based shaders
+    if (nightVisionPass.enabled) {
+        nightVisionPass.uniforms.time.value = elapsedTime;
+    }
+    if (glitchPass.enabled) {
+        glitchPass.uniforms.time.value = elapsedTime;
+    }
 
     controls.update();
 
