@@ -494,3 +494,313 @@ export const CrossHatchShader = {
             gl_FragColor = vec4(tc, color.a);
         }`
 };
+
+// Outline Shader
+export const OutlineShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'thickness': { value: 2.0 },
+        'outlineColor': { value: new THREE.Color(0x000000) }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float thickness;
+        uniform vec3 outlineColor;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texel = vec2(1.0 / resolution.x, 1.0 / resolution.y) * thickness;
+            
+            vec4 center = texture2D(tDiffuse, vUv);
+            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texel.y));
+            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texel.y));
+            vec4 left = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0));
+            vec4 right = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0));
+            
+            float edge = length(up.rgb - center.rgb) + 
+                        length(down.rgb - center.rgb) + 
+                        length(left.rgb - center.rgb) + 
+                        length(right.rgb - center.rgb);
+            
+            edge = smoothstep(0.1, 0.3, edge);
+            
+            vec3 color = mix(center.rgb, outlineColor, edge);
+            gl_FragColor = vec4(color, center.a);
+        }`
+};
+
+// Thermal Vision Shader
+export const ThermalShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'intensity': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        vec3 heatmapColor(float t) {
+            vec3 c1 = vec3(0.0, 0.0, 1.0); // Blue (cold)
+            vec3 c2 = vec3(0.0, 1.0, 1.0); // Cyan
+            vec3 c3 = vec3(0.0, 1.0, 0.0); // Green
+            vec3 c4 = vec3(1.0, 1.0, 0.0); // Yellow
+            vec3 c5 = vec3(1.0, 0.0, 0.0); // Red (hot)
+            
+            t = clamp(t, 0.0, 1.0);
+            
+            if (t < 0.25) return mix(c1, c2, t * 4.0);
+            else if (t < 0.5) return mix(c2, c3, (t - 0.25) * 4.0);
+            else if (t < 0.75) return mix(c3, c4, (t - 0.5) * 4.0);
+            else return mix(c4, c5, (t - 0.75) * 4.0);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Add some noise for heat simulation
+            float noise = sin(vUv.x * 50.0 + time * 2.0) * sin(vUv.y * 50.0 + time * 1.5) * 0.1;
+            luminance += noise;
+            
+            vec3 thermalColor = heatmapColor(luminance * intensity);
+            gl_FragColor = vec4(thermalColor, color.a);
+        }`
+};
+
+// Chromatic Aberration Shader
+export const ChromaticAberrationShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'amount': { value: 0.005 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float amount;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 offset = (vUv - 0.5) * amount;
+            
+            float r = texture2D(tDiffuse, vUv + offset).r;
+            float g = texture2D(tDiffuse, vUv).g;
+            float b = texture2D(tDiffuse, vUv - offset).b;
+            
+            gl_FragColor = vec4(r, g, b, 1.0);
+        }`
+};
+
+// Mosaic Shader
+export const MosaicShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'tileSize': { value: 20.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float tileSize;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 tileNum = floor(vUv * resolution / tileSize);
+            vec2 tileCenter = (tileNum + 0.5) * tileSize / resolution;
+            
+            gl_FragColor = texture2D(tDiffuse, tileCenter);
+        }`
+};
+
+// Oil Painting Shader
+export const OilPaintingShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'radius': { value: 4.0 },
+        'intensity': { value: 20.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float radius;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 src_size = vec2(1.0) / resolution;
+            vec2 uv = vUv;
+            float n = float((int(radius) + 1) * (int(radius) + 1));
+            
+            vec3 m[4];
+            vec3 s[4];
+            for (int k = 0; k < 4; ++k) {
+                m[k] = vec3(0.0);
+                s[k] = vec3(0.0);
+            }
+            
+            for (int j = -int(radius); j <= 0; ++j)  {
+                for (int i = -int(radius); i <= 0; ++i)  {
+                    vec3 c = texture2D(tDiffuse, uv + vec2(i, j) * src_size).rgb;
+                    m[0] += c;
+                    s[0] += c * c;
+                }
+            }
+            
+            vec4 color = vec4(m[0] / n, 1.0);
+            gl_FragColor = color;
+        }`
+};
+
+// Color Shift Shader
+export const ColorShiftShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'speed': { value: 1.0 },
+        'amount': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float speed;
+        uniform float amount;
+        varying vec2 vUv;
+
+        vec3 hsv2rgb(vec3 c) {
+            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+        }
+
+        vec3 rgb2hsv(vec3 c) {
+            vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+            vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+            vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+            float d = q.x - min(q.w, q.y);
+            float e = 1.0e-10;
+            return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            vec3 hsv = rgb2hsv(color.rgb);
+            
+            hsv.x += time * speed * amount;
+            hsv.x = mod(hsv.x, 1.0);
+            
+            vec3 shifted = hsv2rgb(hsv);
+            gl_FragColor = vec4(shifted, color.a);
+        }`
+};
+
+// Vignette Shader
+export const VignetteShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'darkness': { value: 1.0 },
+        'offset': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float darkness;
+        uniform float offset;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec2 uv = (vUv - vec2(0.5)) * vec2(offset);
+            float vignette = 1.0 - dot(uv, uv);
+            vignette = clamp(pow(vignette, darkness), 0.0, 1.0);
+            
+            color.rgb *= vignette;
+            gl_FragColor = color;
+        }`
+};
+
+// Matrix Digital Rain Shader
+export const MatrixShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'resolution': { value: new THREE.Vector2() },
+        'density': { value: 0.8 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform vec2 resolution;
+        uniform float density;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec2 grid = floor(vUv * resolution / 20.0);
+            float r = random(grid);
+            
+            float rain = r * sin(time * 3.0 + r * 100.0);
+            rain = smoothstep(0.7, 1.0, rain) * density;
+            
+            vec3 matrixColor = vec3(0.0, rain, 0.0);
+            vec3 finalColor = mix(color.rgb * 0.3, matrixColor, rain);
+            
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};

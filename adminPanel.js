@@ -50,7 +50,15 @@ export function setupShaderControls(passes, logger) {
         posterize: passes.posterize,
         invert: passes.invert,
         emboss: passes.emboss,
-        crosshatch: passes.crosshatch
+        crosshatch: passes.crosshatch,
+        outline: passes.outline,
+        thermal: passes.thermal,
+        chromatic: passes.chromatic,
+        mosaic: passes.mosaic,
+        oilpainting: passes.oilpainting,
+        colorshift: passes.colorshift,
+        vignette: passes.vignette,
+        matrix: passes.matrix
     };
 
     shaderSelect.addEventListener('change', (event) => {
@@ -260,6 +268,151 @@ export function setupShaderControls(passes, logger) {
                 const value = parseFloat(e.target.value);
                 document.getElementById(valueId).textContent = value;
                 passes.crosshatch.uniforms['hatchingY'].value = value;
+            });
+        }
+        // Add options for outline shader
+        else if (selectedShader === 'outline') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="outline-thickness-slider">Thickness:</label>
+                    <input type="range" id="outline-thickness-slider" min="0.5" max="5" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                    <span id="outline-thickness-value">2.0</span>
+                </div>
+            `;
+            document.getElementById('outline-thickness-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('outline-thickness-value').textContent = value.toFixed(1);
+                passes.outline.uniforms['thickness'].value = value;
+            });
+        }
+        // Add options for thermal shader
+        else if (selectedShader === 'thermal') {
+            const sliderId = 'thermal-intensity-slider';
+            const valueId = 'thermal-intensity-value';
+            const initialValue = passes.thermal.uniforms['intensity'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Intensity:</label>
+                <input type="range" id="${sliderId}" min="0.1" max="3" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                passes.thermal.uniforms['intensity'].value = value;
+            });
+        }
+        // Add options for chromatic aberration shader
+        else if (selectedShader === 'chromatic') {
+            const sliderId = 'chromatic-amount-slider';
+            const valueId = 'chromatic-amount-value';
+            const initialValue = passes.chromatic.uniforms['amount'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Amount:</label>
+                <input type="range" id="${sliderId}" min="0" max="0.02" step="0.001" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(3)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(3);
+                passes.chromatic.uniforms['amount'].value = value;
+            });
+        }
+        // Add options for mosaic shader
+        else if (selectedShader === 'mosaic') {
+            const sliderId = 'mosaic-size-slider';
+            const valueId = 'mosaic-size-value';
+            const initialValue = passes.mosaic.uniforms['tileSize'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Tile Size:</label>
+                <input type="range" id="${sliderId}" min="5" max="100" step="1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value;
+                passes.mosaic.uniforms['tileSize'].value = value;
+            });
+        }
+        // Add options for oil painting shader
+        else if (selectedShader === 'oilpainting') {
+            const sliderId = 'oil-radius-slider';
+            const valueId = 'oil-radius-value';
+            const initialValue = passes.oilpainting.uniforms['radius'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Brush Radius:</label>
+                <input type="range" id="${sliderId}" min="1" max="10" step="1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value;
+                passes.oilpainting.uniforms['radius'].value = value;
+            });
+        }
+        // Add options for color shift shader
+        else if (selectedShader === 'colorshift') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="colorshift-speed-slider">Speed:</label>
+                    <input type="range" id="colorshift-speed-slider" min="0.1" max="3" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                    <span id="colorshift-speed-value">1.0</span>
+                </div>
+                <div>
+                    <label for="colorshift-amount-slider">Amount:</label>
+                    <input type="range" id="colorshift-amount-slider" min="0" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                    <span id="colorshift-amount-value">0.5</span>
+                </div>
+            `;
+            document.getElementById('colorshift-speed-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('colorshift-speed-value').textContent = value.toFixed(1);
+                passes.colorshift.uniforms['speed'].value = value;
+            });
+            document.getElementById('colorshift-amount-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('colorshift-amount-value').textContent = value.toFixed(2);
+                passes.colorshift.uniforms['amount'].value = value;
+            });
+        }
+        // Add options for vignette shader
+        else if (selectedShader === 'vignette') {
+            shaderOptionsContainer.innerHTML = `
+                <div>
+                    <label for="vignette-darkness-slider">Darkness:</label>
+                    <input type="range" id="vignette-darkness-slider" min="0.1" max="3" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                    <span id="vignette-darkness-value">1.0</span>
+                </div>
+                <div>
+                    <label for="vignette-offset-slider">Size:</label>
+                    <input type="range" id="vignette-offset-slider" min="0.1" max="2" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                    <span id="vignette-offset-value">1.0</span>
+                </div>
+            `;
+            document.getElementById('vignette-darkness-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('vignette-darkness-value').textContent = value.toFixed(1);
+                passes.vignette.uniforms['darkness'].value = value;
+            });
+            document.getElementById('vignette-offset-slider').addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById('vignette-offset-value').textContent = value.toFixed(1);
+                passes.vignette.uniforms['offset'].value = value;
+            });
+        }
+        // Add options for matrix shader
+        else if (selectedShader === 'matrix') {
+            const sliderId = 'matrix-density-slider';
+            const valueId = 'matrix-density-value';
+            const initialValue = passes.matrix.uniforms['density'].value;
+            shaderOptionsContainer.innerHTML = `
+                <label for="${sliderId}">Rain Density:</label>
+                <input type="range" id="${sliderId}" min="0" max="2" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+                <span id="${valueId}">${initialValue.toFixed(1)}</span>
+            `;
+            document.getElementById(sliderId).addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                document.getElementById(valueId).textContent = value.toFixed(1);
+                passes.matrix.uniforms['density'].value = value;
             });
         }
     });

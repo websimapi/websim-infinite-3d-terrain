@@ -5,7 +5,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import {
     ToonShader, ASCIIShader, SobelShader, PixelShader, NightVisionShader,
     GlitchShader, FilmGrainShader, SepiaShader, CRTShader, PosterizeShader,
-    InvertShader, EmbossShader, CrossHatchShader
+    InvertShader, EmbossShader, CrossHatchShader, OutlineShader, ThermalShader,
+    ChromaticAberrationShader, MosaicShader, OilPaintingShader, ColorShiftShader,
+    VignetteShader, MatrixShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -84,6 +86,50 @@ export function setupPostProcessing(renderer, scene, camera) {
     crossHatchPass.enabled = false;
     composer.addPass(crossHatchPass);
 
+    // Outline Pass
+    const outlinePass = new ShaderPass(OutlineShader);
+    outlinePass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    outlinePass.enabled = false;
+    composer.addPass(outlinePass);
+
+    // Thermal Pass
+    const thermalPass = new ShaderPass(ThermalShader);
+    thermalPass.enabled = false;
+    composer.addPass(thermalPass);
+
+    // Chromatic Aberration Pass
+    const chromaticPass = new ShaderPass(ChromaticAberrationShader);
+    chromaticPass.enabled = false;
+    composer.addPass(chromaticPass);
+
+    // Mosaic Pass
+    const mosaicPass = new ShaderPass(MosaicShader);
+    mosaicPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    mosaicPass.enabled = false;
+    composer.addPass(mosaicPass);
+
+    // Oil Painting Pass
+    const oilPaintingPass = new ShaderPass(OilPaintingShader);
+    oilPaintingPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    oilPaintingPass.enabled = false;
+    composer.addPass(oilPaintingPass);
+
+    // Color Shift Pass
+    const colorShiftPass = new ShaderPass(ColorShiftShader);
+    colorShiftPass.enabled = false;
+    composer.addPass(colorShiftPass);
+
+    // Vignette Pass
+    const vignettePass = new ShaderPass(VignetteShader);
+    vignettePass.enabled = false;
+    composer.addPass(vignettePass);
+
+    // Matrix Pass
+    const matrixPass = new ShaderPass(MatrixShader);
+    matrixPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    matrixPass.enabled = false;
+    composer.addPass(matrixPass);
+
     return {
         composer,
         passes: {
@@ -99,7 +145,15 @@ export function setupPostProcessing(renderer, scene, camera) {
             posterize: posterizePass,
             invert: invertPass,
             emboss: embossPass,
-            crosshatch: crossHatchPass
+            crosshatch: crossHatchPass,
+            outline: outlinePass,
+            thermal: thermalPass,
+            chromatic: chromaticPass,
+            mosaic: mosaicPass,
+            oilpainting: oilPaintingPass,
+            colorshift: colorShiftPass,
+            vignette: vignettePass,
+            matrix: matrixPass
         }
     };
 }
@@ -111,6 +165,10 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.crt) passes.crt.uniforms['resolution'].value.set(width, height);
     if(passes.emboss) passes.emboss.uniforms['resolution'].value.set(width, height);
     if(passes.crosshatch) passes.crosshatch.uniforms['resolution'].value.set(width, height);
+    if(passes.outline) passes.outline.uniforms['resolution'].value.set(width, height);
+    if(passes.mosaic) passes.mosaic.uniforms['resolution'].value.set(width, height);
+    if(passes.oilpainting) passes.oilpainting.uniforms['resolution'].value.set(width, height);
+    if(passes.matrix) passes.matrix.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -122,5 +180,14 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     }
     if (passes.filmgrain.enabled) {
         passes.filmgrain.uniforms.time.value = elapsedTime;
+    }
+    if (passes.thermal.enabled) {
+        passes.thermal.uniforms.time.value = elapsedTime;
+    }
+    if (passes.colorshift.enabled) {
+        passes.colorshift.uniforms.time.value = elapsedTime;
+    }
+    if (passes.matrix.enabled) {
+        passes.matrix.uniforms.time.value = elapsedTime;
     }
 }
