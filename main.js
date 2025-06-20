@@ -1,14 +1,22 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 let camera, scene, renderer, controls;
 let plane, grid;
+let composer, pixelPass;
 
 // --- Admin Panel & Debug Log ---
 const adminPanel = document.getElementById('admin-panel');
 const debugLogElement = document.getElementById('debug-log');
 const meshUploadInput = document.getElementById('mesh-upload');
+const pixelShaderToggle = document.getElementById('pixel-shader-toggle');
+const pixelShaderOptions = document.getElementById('pixel-shader-options');
+const pixelSizeSlider = document.getElementById('pixel-size-slider');
+const pixelSizeValue = document.getElementById('pixel-size-value');
 
 function log(message) {
     if (typeof message === 'object') {
@@ -90,6 +98,12 @@ function init() {
     grid.material.opacity = 0.2;
     grid.material.transparent = true;
     scene.add(grid);
+
+    // Post-processing
+    setupPostProcessing();
+
+    // Setup UI Controls
+    setupShaderControls();
 
     // Window Resize Handler
     window.addEventListener('resize', onWindowResize, false);
@@ -175,10 +189,73 @@ function setupMeshUploader() {
     });
 }
 
+const PixelShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 newUv = floor(vUv * resolution) / resolution;
+            vec4 color = texture2D(tDiffuse, newUv);
+            gl_FragColor = color;
+        }`
+};
+
+function setupPostProcessing() {
+    composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    pixelPass = new ShaderPass(PixelShader);
+    pixelPass.uniforms['resolution'].value.set(
+        window.innerWidth / pixelSizeSlider.value,
+        window.innerHeight / pixelSizeSlider.value
+    );
+    pixelPass.enabled = false;
+    composer.addPass(pixelPass);
+}
+
+function setupShaderControls() {
+    pixelShaderToggle.addEventListener('change', (event) => {
+        const enabled = event.target.checked;
+        pixelPass.enabled = enabled;
+        pixelShaderOptions.style.display = enabled ? 'block' : 'none';
+        log(`Pixel shader ${enabled ? 'enabled' : 'disabled'}.`);
+    });
+
+    pixelSizeSlider.addEventListener('input', (event) => {
+        const pixelSize = parseFloat(event.target.value);
+        pixelSizeValue.textContent = pixelSize;
+        pixelPass.uniforms['resolution'].value.set(
+            window.innerWidth / pixelSize,
+            window.innerHeight / pixelSize
+        );
+        log(`Pixel size set to ${pixelSize}.`);
+    });
+}
+
 function onWindowResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+
+    const pixelSize = parseFloat(pixelSizeSlider.value);
+    pixelPass.uniforms['resolution'].value.set(
+        window.innerWidth / pixelSize,
+        window.innerHeight / pixelSize
+    );
 }
 
 function animate() {
@@ -198,7 +275,7 @@ function animate() {
     grid.position.z = Math.round(camera.position.z / gridCellSize) * gridCellSize;
     grid.position.y = 0.01; // Place grid slightly above the plane to prevent z-fighting
 
-    renderer.render(scene, camera);
+    composer.render();
 }
 
 init();
