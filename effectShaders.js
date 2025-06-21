@@ -1,11 +1,14 @@
-export { 
+export {
     NightVisionShader, 
     ThermalShader, 
     RadarShader, 
     HologramShader, 
     VintageShader,
     UnderwaterShader,
-    FogShader,
+    FogShader
+} from './visualEffectShaders.js';
+
+export { 
     GlitchShader, 
     MatrixShader, 
     FisheyeShader, 
@@ -26,3 +29,4 @@ export {
     OldFilmShader,
     ScanlineShader
 } from './filmEffectShaders.js';
+
