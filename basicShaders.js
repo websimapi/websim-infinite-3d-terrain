@@ -225,3 +225,105 @@ export const ChromaticAberrationShader = {
             gl_FragColor = vec4(r, g, b, 1.0);
         }`
 };
+
+// Grayscale Shader
+export const GrayscaleShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'intensity': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float gray = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 grayscale = vec3(gray);
+            
+            gl_FragColor = vec4(mix(color.rgb, grayscale, intensity), color.a);
+        }`
+};
+
+// Dithering Shader
+export const DitheringShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'levels': { value: 4.0 },
+        'ditherStrength': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float levels;
+        uniform float ditherStrength;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Bayer dithering pattern
+            vec2 coord = vUv * resolution;
+            float dither = random(floor(coord / 2.0)) * ditherStrength;
+            
+            // Quantize colors
+            color.r = floor((color.r + dither) * levels) / levels;
+            color.g = floor((color.g + dither) * levels) / levels;
+            color.b = floor((color.b + dither) * levels) / levels;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Noise Shader
+export const NoiseShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'amount': { value: 0.1 },
+        'speed': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float amount;
+        uniform float speed;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            float noise = random(vUv * time * speed) * amount;
+            color.rgb += vec3(noise);
+            
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};

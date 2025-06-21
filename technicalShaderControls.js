@@ -150,6 +150,21 @@ export function setupTechnicalShaderControls(selectedShader, passes, shaderOptio
             passes.dof.uniforms['blurAmount'].value = value;
         });
     }
+    else if (selectedShader === 'xray') {
+        const sliderId = 'xray-intensity-slider';
+        const valueId = 'xray-intensity-value';
+        const initialValue = passes.xray.uniforms['intensity'].value;
+        shaderOptionsContainer.innerHTML = `
+            <label for="${sliderId}">Intensity:</label>
+            <input type="range" id="${sliderId}" min="0.1" max="3" step="0.1" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+            <span id="${valueId}">${initialValue.toFixed(1)}</span>
+        `;
+        document.getElementById(sliderId).addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById(valueId).textContent = value.toFixed(1);
+            passes.xray.uniforms['intensity'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

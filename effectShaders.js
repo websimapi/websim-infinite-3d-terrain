@@ -389,3 +389,231 @@ export const WaveShader = {
             gl_FragColor = texture2D(tDiffuse, uv);
         }`
 };
+
+// Radar Sweep Shader
+export const RadarShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'center': { value: new THREE.Vector2(0.5, 0.5) },
+        'sweepColor': { value: new THREE.Color(0x00ff00) },
+        'fadeDistance': { value: 0.3 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform vec2 center;
+        uniform vec3 sweepColor;
+        uniform float fadeDistance;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec2 coord = vUv - center;
+            float angle = atan(coord.y, coord.x);
+            float sweepAngle = mod(time * 2.0, 6.28318);
+            
+            float angleDiff = mod(sweepAngle - angle + 3.14159, 6.28318) - 3.14159;
+            float sweep = 1.0 - smoothstep(0.0, fadeDistance, abs(angleDiff));
+            
+            vec3 finalColor = mix(color.rgb, sweepColor, sweep * 0.5);
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};
+
+// Hologram Shader
+export const HologramShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'glitchAmount': { value: 0.1 },
+        'scanlineSpeed': { value: 10.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float glitchAmount;
+        uniform float scanlineSpeed;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Scanlines
+            float scanline = sin(uv.y * scanlineSpeed + time * 5.0) * 0.1;
+            
+            // Glitch effect
+            if (random(vec2(time * 0.1, uv.y)) > 0.95) {
+                uv.x += (random(vec2(time, uv.y)) - 0.5) * glitchAmount;
+            }
+            
+            vec4 color = texture2D(tDiffuse, uv);
+            
+            // Hologram blue tint
+            color.rgb = mix(color.rgb, vec3(0.0, 0.8, 1.0), 0.3);
+            color.rgb += scanline;
+            
+            // Transparency effect
+            color.a *= 0.8;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Plasma Shader
+export const PlasmaShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'intensity': { value: 1.0 },
+        'speed': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float intensity;
+        uniform float speed;
+        varying vec2 vUv;
+
+        vec3 hsv2rgb(vec3 c) {
+            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            float plasma = sin(vUv.x * 10.0 + time * speed) * 
+                          sin(vUv.y * 10.0 + time * speed * 0.8) * 
+                          sin((vUv.x + vUv.y) * 10.0 + time * speed * 0.6);
+            
+            plasma = (plasma + 1.0) * 0.5; // Normalize to 0-1
+            
+            vec3 plasmaColor = hsv2rgb(vec3(plasma + time * 0.1, 1.0, 1.0));
+            
+            vec3 finalColor = mix(color.rgb, plasmaColor, intensity * 0.5);
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};
+
+// Psychedelic Shader
+export const PsychedelicShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'intensity': { value: 1.0 },
+        'waveAmount': { value: 0.02 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float intensity;
+        uniform float waveAmount;
+        varying vec2 vUv;
+
+        vec3 hsv2rgb(vec3 c) {
+            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+        }
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Wave distortion
+            uv.x += sin(uv.y * 20.0 + time * 2.0) * waveAmount;
+            uv.y += cos(uv.x * 20.0 + time * 1.5) * waveAmount;
+            
+            vec4 color = texture2D(tDiffuse, uv);
+            
+            // Color shifting
+            float hueShift = sin(time + length(uv - 0.5) * 10.0) * intensity;
+            vec3 shifted = hsv2rgb(vec3(hueShift, 1.0, 1.0));
+            
+            color.rgb = mix(color.rgb, shifted * color.rgb, intensity * 0.5);
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Vintage TV Shader
+export const VintageShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'noiseAmount': { value: 0.1 },
+        'vignetteStrength': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float noiseAmount;
+        uniform float vignetteStrength;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Sepia tone
+            vec3 sepia = vec3(
+                dot(color.rgb, vec3(0.393, 0.769, 0.189)),
+                dot(color.rgb, vec3(0.349, 0.686, 0.168)),
+                dot(color.rgb, vec3(0.272, 0.534, 0.131))
+            );
+            
+            // Noise
+            float noise = random(vUv * time) * noiseAmount;
+            sepia += noise;
+            
+            // Vignette
+            vec2 center = vUv - 0.5;
+            float vignette = 1.0 - dot(center, center) * vignetteStrength;
+            sepia *= vignette;
+            
+            // Scanlines
+            float scanline = sin(vUv.y * 800.0) * 0.1;
+            sepia += scanline;
+            
+            gl_FragColor = vec4(clamp(sepia, 0.0, 1.0), color.a);
+        }`
+};

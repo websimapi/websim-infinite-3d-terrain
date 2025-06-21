@@ -343,3 +343,34 @@ export const NeonShader = {
             gl_FragColor = color + glow;
         }`
 };
+
+// X-Ray Shader
+export const XRayShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'intensity': { value: 1.0 },
+        'color': { value: new THREE.Color(0x00ff00) }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float intensity;
+        uniform vec3 color;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 original = texture2D(tDiffuse, vUv);
+            float luminance = dot(original.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Invert and apply X-ray effect
+            float xray = 1.0 - luminance;
+            vec3 xrayColor = color * xray * intensity;
+            
+            gl_FragColor = vec4(xrayColor, original.a);
+        }`
+};

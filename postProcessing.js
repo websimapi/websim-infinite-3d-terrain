@@ -9,7 +9,9 @@ import {
     ChromaticAberrationShader, MosaicShader, OilPaintingShader, ColorShiftShader,
     VignetteShader, MatrixShader, BlurShader, SharpenShader, NeonShader,
     WatercolorShader, HalftoneShader, FisheyeShader, BloomShader, GameBoyShader,
-    DepthOfFieldShader, WaveShader
+    DepthOfFieldShader, WaveShader, GrayscaleShader, DitheringShader, NoiseShader,
+    SketchShader, MirrorShader, XRayShader, RadarShader, HologramShader,
+    PlasmaShader, PsychedelicShader, VintageShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -189,6 +191,53 @@ export function setupPostProcessing(renderer, scene, camera) {
     wavePass.enabled = false;
     composer.addPass(wavePass);
 
+    // New Passes
+    const grayscalePass = new ShaderPass(GrayscaleShader);
+    grayscalePass.enabled = false;
+    composer.addPass(grayscalePass);
+
+    const ditheringPass = new ShaderPass(DitheringShader);
+    ditheringPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    ditheringPass.enabled = false;
+    composer.addPass(ditheringPass);
+
+    const noisePass = new ShaderPass(NoiseShader);
+    noisePass.enabled = false;
+    composer.addPass(noisePass);
+
+    const sketchPass = new ShaderPass(SketchShader);
+    sketchPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    sketchPass.enabled = false;
+    composer.addPass(sketchPass);
+
+    const mirrorPass = new ShaderPass(MirrorShader);
+    mirrorPass.enabled = false;
+    composer.addPass(mirrorPass);
+
+    const xrayPass = new ShaderPass(XRayShader);
+    xrayPass.enabled = false;
+    composer.addPass(xrayPass);
+
+    const radarPass = new ShaderPass(RadarShader);
+    radarPass.enabled = false;
+    composer.addPass(radarPass);
+
+    const hologramPass = new ShaderPass(HologramShader);
+    hologramPass.enabled = false;
+    composer.addPass(hologramPass);
+
+    const plasmaPass = new ShaderPass(PlasmaShader);
+    plasmaPass.enabled = false;
+    composer.addPass(plasmaPass);
+
+    const psychedelicPass = new ShaderPass(PsychedelicShader);
+    psychedelicPass.enabled = false;
+    composer.addPass(psychedelicPass);
+
+    const vintagePass = new ShaderPass(VintageShader);
+    vintagePass.enabled = false;
+    composer.addPass(vintagePass);
+
     return {
         composer,
         passes: {
@@ -222,7 +271,18 @@ export function setupPostProcessing(renderer, scene, camera) {
             bloom: bloomPass,
             gameboy: gameboyPass,
             dof: dofPass,
-            wave: wavePass
+            wave: wavePass,
+            grayscale: grayscalePass,
+            dithering: ditheringPass,
+            noise: noisePass,
+            sketch: sketchPass,
+            mirror: mirrorPass,
+            xray: xrayPass,
+            radar: radarPass,
+            hologram: hologramPass,
+            plasma: plasmaPass,
+            psychedelic: psychedelicPass,
+            vintage: vintagePass
         }
     };
 }
@@ -245,6 +305,8 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.halftone) passes.halftone.uniforms['resolution'].value.set(width, height);
     if(passes.bloom) passes.bloom.uniforms['resolution'].value.set(width, height);
     if(passes.dof) passes.dof.uniforms['resolution'].value.set(width, height);
+    if(passes.dithering) passes.dithering.uniforms['resolution'].value.set(width, height);
+    if(passes.sketch) passes.sketch.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -268,5 +330,23 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     }
     if (passes.wave && passes.wave.enabled) {
         passes.wave.uniforms.time.value = elapsedTime;
+    }
+    if (passes.noise && passes.noise.enabled) {
+        passes.noise.uniforms.time.value = elapsedTime;
+    }
+    if (passes.radar && passes.radar.enabled) {
+        passes.radar.uniforms.time.value = elapsedTime;
+    }
+    if (passes.hologram && passes.hologram.enabled) {
+        passes.hologram.uniforms.time.value = elapsedTime;
+    }
+    if (passes.plasma && passes.plasma.enabled) {
+        passes.plasma.uniforms.time.value = elapsedTime;
+    }
+    if (passes.psychedelic && passes.psychedelic.enabled) {
+        passes.psychedelic.uniforms.time.value = elapsedTime;
+    }
+    if (passes.vintage && passes.vintage.enabled) {
+        passes.vintage.uniforms.time.value = elapsedTime;
     }
 }

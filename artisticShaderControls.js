@@ -109,6 +109,54 @@ export function setupArtisticShaderControls(selectedShader, passes, shaderOption
             passes.mosaic.uniforms['tileSize'].value = value;
         });
     }
+    else if (selectedShader === 'sketch') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="sketch-intensity-slider">Intensity:</label>
+                <input type="range" id="sketch-intensity-slider" min="0.1" max="5" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                <span id="sketch-intensity-value">1.0</span>
+            </div>
+            <div>
+                <label for="sketch-width-slider">Line Width:</label>
+                <input type="range" id="sketch-width-slider" min="0.5" max="3" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                <span id="sketch-width-value">1.0</span>
+            </div>
+        `;
+        document.getElementById('sketch-intensity-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('sketch-intensity-value').textContent = value.toFixed(1);
+            passes.sketch.uniforms['intensity'].value = value;
+        });
+        document.getElementById('sketch-width-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('sketch-width-value').textContent = value.toFixed(1);
+            passes.sketch.uniforms['lineWidth'].value = value;
+        });
+    }
+    else if (selectedShader === 'mirror') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="mirror-segments-slider">Segments:</label>
+                <input type="range" id="mirror-segments-slider" min="3" max="12" step="1" value="6" style="width: 150px; vertical-align: middle;">
+                <span id="mirror-segments-value">6</span>
+            </div>
+            <div>
+                <label for="mirror-angle-slider">Angle:</label>
+                <input type="range" id="mirror-angle-slider" min="0" max="6.28" step="0.1" value="0" style="width: 150px; vertical-align: middle;">
+                <span id="mirror-angle-value">0.0</span>
+            </div>
+        `;
+        document.getElementById('mirror-segments-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('mirror-segments-value').textContent = value;
+            passes.mirror.uniforms['segments'].value = value;
+        });
+        document.getElementById('mirror-angle-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('mirror-angle-value').textContent = value.toFixed(1);
+            passes.mirror.uniforms['angle'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

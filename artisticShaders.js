@@ -262,3 +262,84 @@ export const ASCIIShader = {
             gl_FragColor = vec4(vec3(pattern * sample_color.r, pattern * sample_color.g, pattern * sample_color.b), sample_color.a);
         }`
 };
+
+// Sketch Shader
+export const SketchShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'intensity': { value: 1.0 },
+        'lineWidth': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float intensity;
+        uniform float lineWidth;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texel = vec2(1.0 / resolution.x, 1.0 / resolution.y) * lineWidth;
+            
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Sample surrounding pixels
+            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texel.y));
+            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texel.y));
+            vec4 left = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0));
+            vec4 right = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0));
+            
+            // Calculate edges
+            vec4 edge = abs(up - down) + abs(left - right);
+            float edgeStrength = dot(edge.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Create sketch effect
+            vec3 sketch = vec3(1.0 - edgeStrength * intensity);
+            
+            gl_FragColor = vec4(sketch, color.a);
+        }`
+};
+
+// Mirror/Kaleidoscope Shader
+export const MirrorShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'segments': { value: 6.0 },
+        'angle': { value: 0.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float segments;
+        uniform float angle;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 center = vec2(0.5, 0.5);
+            vec2 coord = vUv - center;
+            
+            float radius = length(coord);
+            float theta = atan(coord.y, coord.x) + angle;
+            
+            // Create kaleidoscope effect
+            theta = mod(theta, 6.28318 / segments);
+            if (mod(floor(theta / (6.28318 / segments)), 2.0) == 1.0) {
+                theta = (6.28318 / segments) - theta;
+            }
+            
+            vec2 newCoord = vec2(cos(theta), sin(theta)) * radius + center;
+            
+            gl_FragColor = texture2D(tDiffuse, newCoord);
+        }`
+};

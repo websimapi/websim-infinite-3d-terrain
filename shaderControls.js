@@ -39,7 +39,18 @@ export function setupShaderControls(passes, logger) {
         bloom: passes.bloom,
         gameboy: passes.gameboy,
         dof: passes.dof,
-        wave: passes.wave
+        wave: passes.wave,
+        grayscale: passes.grayscale,
+        dithering: passes.dithering,
+        noise: passes.noise,
+        sketch: passes.sketch,
+        mirror: passes.mirror,
+        xray: passes.xray,
+        radar: passes.radar,
+        hologram: passes.hologram,
+        plasma: passes.plasma,
+        psychedelic: passes.psychedelic,
+        vintage: passes.vintage
     };
 
     shaderSelect.addEventListener('change', (event) => {

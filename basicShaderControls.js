@@ -99,6 +99,69 @@ export function setupBasicShaderControls(selectedShader, passes, shaderOptionsCo
             passes.chromatic.uniforms['amount'].value = value;
         });
     }
+    else if (selectedShader === 'grayscale') {
+        const sliderId = 'grayscale-intensity-slider';
+        const valueId = 'grayscale-intensity-value';
+        const initialValue = passes.grayscale.uniforms['intensity'].value;
+        shaderOptionsContainer.innerHTML = `
+            <label for="${sliderId}">Intensity:</label>
+            <input type="range" id="${sliderId}" min="0" max="1" step="0.05" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+            <span id="${valueId}">${initialValue.toFixed(2)}</span>
+        `;
+        document.getElementById(sliderId).addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById(valueId).textContent = value.toFixed(2);
+            passes.grayscale.uniforms['intensity'].value = value;
+        });
+    }
+    else if (selectedShader === 'dithering') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="dithering-levels-slider">Levels:</label>
+                <input type="range" id="dithering-levels-slider" min="2" max="16" step="1" value="4" style="width: 150px; vertical-align: middle;">
+                <span id="dithering-levels-value">4</span>
+            </div>
+            <div>
+                <label for="dithering-strength-slider">Strength:</label>
+                <input type="range" id="dithering-strength-slider" min="0" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                <span id="dithering-strength-value">0.5</span>
+            </div>
+        `;
+        document.getElementById('dithering-levels-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('dithering-levels-value').textContent = value;
+            passes.dithering.uniforms['levels'].value = value;
+        });
+        document.getElementById('dithering-strength-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('dithering-strength-value').textContent = value.toFixed(2);
+            passes.dithering.uniforms['ditherStrength'].value = value;
+        });
+    }
+    else if (selectedShader === 'noise') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="noise-amount-slider">Amount:</label>
+                <input type="range" id="noise-amount-slider" min="0" max="0.5" step="0.01" value="0.1" style="width: 150px; vertical-align: middle;">
+                <span id="noise-amount-value">0.1</span>
+            </div>
+            <div>
+                <label for="noise-speed-slider">Speed:</label>
+                <input type="range" id="noise-speed-slider" min="0.1" max="3" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                <span id="noise-speed-value">1.0</span>
+            </div>
+        `;
+        document.getElementById('noise-amount-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('noise-amount-value').textContent = value.toFixed(2);
+            passes.noise.uniforms['amount'].value = value;
+        });
+        document.getElementById('noise-speed-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('noise-speed-value').textContent = value.toFixed(1);
+            passes.noise.uniforms['speed'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }
