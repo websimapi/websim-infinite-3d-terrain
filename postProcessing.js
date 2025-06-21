@@ -11,7 +11,10 @@ import {
     WatercolorShader, HalftoneShader, FisheyeShader, BloomShader, GameBoyShader,
     DepthOfFieldShader, WaveShader, GrayscaleShader, DitheringShader, NoiseShader,
     SketchShader, MirrorShader, XRayShader, RadarShader, HologramShader,
-    PlasmaShader, PsychedelicShader, VintageShader
+    PlasmaShader, PsychedelicShader, VintageShader,
+    ContrastShader, BrightnessShader, SaturationShader,
+    PencilSketchShader, CharcoalShader, StainedGlassShader, LaplacianShader, HighPassShader,
+    UnderwaterShader, FogShader, HeatHazeShader, VHSShader, LCDShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -238,6 +241,64 @@ export function setupPostProcessing(renderer, scene, camera) {
     vintagePass.enabled = false;
     composer.addPass(vintagePass);
 
+    // New Shader Passes
+    const contrastPass = new ShaderPass(ContrastShader);
+    contrastPass.enabled = false;
+    composer.addPass(contrastPass);
+
+    const brightnessPass = new ShaderPass(BrightnessShader);
+    brightnessPass.enabled = false;
+    composer.addPass(brightnessPass);
+
+    const saturationPass = new ShaderPass(SaturationShader);
+    saturationPass.enabled = false;
+    composer.addPass(saturationPass);
+
+    const pencilSketchPass = new ShaderPass(PencilSketchShader);
+    pencilSketchPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    pencilSketchPass.enabled = false;
+    composer.addPass(pencilSketchPass);
+
+    const charcoalPass = new ShaderPass(CharcoalShader);
+    charcoalPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    charcoalPass.enabled = false;
+    composer.addPass(charcoalPass);
+
+    const stainedGlassPass = new ShaderPass(StainedGlassShader);
+    stainedGlassPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    stainedGlassPass.enabled = false;
+    composer.addPass(stainedGlassPass);
+
+    const laplacianPass = new ShaderPass(LaplacianShader);
+    laplacianPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    laplacianPass.enabled = false;
+    composer.addPass(laplacianPass);
+
+    const highPassPass = new ShaderPass(HighPassShader);
+    highPassPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    highPassPass.enabled = false;
+    composer.addPass(highPassPass);
+
+    const underwaterPass = new ShaderPass(UnderwaterShader);
+    underwaterPass.enabled = false;
+    composer.addPass(underwaterPass);
+
+    const fogPass = new ShaderPass(FogShader);
+    fogPass.enabled = false;
+    composer.addPass(fogPass);
+
+    const heatHazePass = new ShaderPass(HeatHazeShader);
+    heatHazePass.enabled = false;
+    composer.addPass(heatHazePass);
+
+    const vhsPass = new ShaderPass(VHSShader);
+    vhsPass.enabled = false;
+    composer.addPass(vhsPass);
+
+    const lcdPass = new ShaderPass(LCDShader);
+    lcdPass.enabled = false;
+    composer.addPass(lcdPass);
+
     return {
         composer,
         passes: {
@@ -282,7 +343,20 @@ export function setupPostProcessing(renderer, scene, camera) {
             hologram: hologramPass,
             plasma: plasmaPass,
             psychedelic: psychedelicPass,
-            vintage: vintagePass
+            vintage: vintagePass,
+            contrast: contrastPass,
+            brightness: brightnessPass,
+            saturation: saturationPass,
+            pencilsketch: pencilSketchPass,
+            charcoal: charcoalPass,
+            stainedglass: stainedGlassPass,
+            laplacian: laplacianPass,
+            highpass: highPassPass,
+            underwater: underwaterPass,
+            fog: fogPass,
+            heathaze: heatHazePass,
+            vhs: vhsPass,
+            lcd: lcdPass
         }
     };
 }
@@ -307,6 +381,11 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.dof) passes.dof.uniforms['resolution'].value.set(width, height);
     if(passes.dithering) passes.dithering.uniforms['resolution'].value.set(width, height);
     if(passes.sketch) passes.sketch.uniforms['resolution'].value.set(width, height);
+    if(passes.pencilsketch) passes.pencilsketch.uniforms['resolution'].value.set(width, height);
+    if(passes.charcoal) passes.charcoal.uniforms['resolution'].value.set(width, height);
+    if(passes.stainedglass) passes.stainedglass.uniforms['resolution'].value.set(width, height);
+    if(passes.laplacian) passes.laplacian.uniforms['resolution'].value.set(width, height);
+    if(passes.highpass) passes.highpass.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -348,5 +427,17 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     }
     if (passes.vintage && passes.vintage.enabled) {
         passes.vintage.uniforms.time.value = elapsedTime;
+    }
+    if (passes.underwater && passes.underwater.enabled) {
+        passes.underwater.uniforms.time.value = elapsedTime;
+    }
+    if (passes.fog && passes.fog.enabled) {
+        passes.fog.uniforms.time.value = elapsedTime;
+    }
+    if (passes.heathaze && passes.heathaze.enabled) {
+        passes.heathaze.uniforms.time.value = elapsedTime;
+    }
+    if (passes.vhs && passes.vhs.enabled) {
+        passes.vhs.uniforms.time.value = elapsedTime;
     }
 }

@@ -3,7 +3,9 @@ export {
     ThermalShader, 
     RadarShader, 
     HologramShader, 
-    VintageShader 
+    VintageShader,
+    UnderwaterShader,
+    FogShader
 } from './visualEffectShaders.js';
 
 export { 
@@ -12,11 +14,15 @@ export {
     FisheyeShader, 
     WaveShader, 
     PlasmaShader, 
-    PsychedelicShader 
+    PsychedelicShader,
+    HeatHazeShader
 } from './distortionShaders.js';
 
 export { 
     FilmGrainShader, 
     CRTShader, 
-    ColorShiftShader 
+    ColorShiftShader,
+    VHSShader,
+    LCDShader
 } from './filmEffectShaders.js';
+

@@ -50,7 +50,20 @@ export function setupShaderControls(passes, logger) {
         hologram: passes.hologram,
         plasma: passes.plasma,
         psychedelic: passes.psychedelic,
-        vintage: passes.vintage
+        vintage: passes.vintage,
+        contrast: passes.contrast,
+        brightness: passes.brightness,
+        saturation: passes.saturation,
+        pencilsketch: passes.pencilsketch,
+        charcoal: passes.charcoal,
+        stainedglass: passes.stainedglass,
+        laplacian: passes.laplacian,
+        highpass: passes.highpass,
+        underwater: passes.underwater,
+        fog: passes.fog,
+        heathaze: passes.heathaze,
+        vhs: passes.vhs,
+        lcd: passes.lcd
     };
 
     shaderSelect.addEventListener('change', (event) => {

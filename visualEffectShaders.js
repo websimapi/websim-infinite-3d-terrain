@@ -225,3 +225,97 @@ export const VintageShader = {
             gl_FragColor = vec4(clamp(sepia, 0.0, 1.0), color.a);
         }`
 };
+
+// Underwater Shader
+export const UnderwaterShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'waveStrength': { value: 0.02 },
+        'causticStrength': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float waveStrength;
+        uniform float causticStrength;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Wave distortion
+            float wave1 = sin(uv.x * 20.0 + time * 2.0) * waveStrength;
+            float wave2 = cos(uv.y * 15.0 + time * 1.5) * waveStrength * 0.5;
+            uv += vec2(wave1, wave2);
+            
+            vec4 color = texture2D(tDiffuse, uv);
+            
+            // Blue tint
+            color.rgb = mix(color.rgb, vec3(0.0, 0.3, 0.8), 0.3);
+            
+            // Caustics effect
+            float caustics = sin(uv.x * 50.0 + time * 3.0) * sin(uv.y * 40.0 + time * 2.5);
+            caustics = (caustics + 1.0) * 0.5 * causticStrength;
+            color.rgb += vec3(0.0, 0.1, 0.2) * caustics;
+            
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};
+
+// Fog Shader
+export const FogShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'density': { value: 0.5 },
+        'speed': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float density;
+        uniform float speed;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        float noise(vec2 st) {
+            vec2 i = floor(st);
+            vec2 f = fract(st);
+            
+            float a = random(i);
+            float b = random(i + vec2(1.0, 0.0));
+            float c = random(i + vec2(0.0, 1.0));
+            float d = random(i + vec2(1.0, 1.0));
+            
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            
+            return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            float fog = noise(vUv * 10.0 + time * speed) * density;
+            fog = smoothstep(0.2, 0.8, fog);
+            
+            color.rgb = mix(color.rgb, vec3(0.8, 0.85, 0.9), fog);
+            
+            gl_FragColor = color;
+        }`
+};

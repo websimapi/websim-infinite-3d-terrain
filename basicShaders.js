@@ -327,3 +327,77 @@ export const NoiseShader = {
             gl_FragColor = clamp(color, 0.0, 1.0);
         }`
 };
+
+// Contrast Shader
+export const ContrastShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'contrast': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float contrast;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            color.rgb = ((color.rgb - 0.5) * contrast) + 0.5;
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};
+
+// Brightness Shader
+export const BrightnessShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'brightness': { value: 0.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float brightness;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            color.rgb += brightness;
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};
+
+// Saturation Shader
+export const SaturationShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'saturation': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float saturation;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 grayscale = vec3(luminance);
+            color.rgb = mix(grayscale, color.rgb, saturation);
+            gl_FragColor = color;
+        }`
+};

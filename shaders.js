@@ -1,6 +1,3 @@
-// This file is now a collection of imports from the separated shader modules
-// removed all individual shader definitions - now importing from separate files
-
 export { 
   ToonShader, 
   SepiaShader, 
@@ -12,7 +9,10 @@ export {
   ChromaticAberrationShader, 
   GrayscaleShader, 
   DitheringShader, 
-  NoiseShader 
+  NoiseShader,
+  ContrastShader,
+  BrightnessShader,
+  SaturationShader
 } from './basicShaders.js';
 
 export { 
@@ -23,7 +23,10 @@ export {
   MosaicShader, 
   ASCIIShader, 
   SketchShader, 
-  MirrorShader 
+  MirrorShader,
+  PencilSketchShader,
+  CharcoalShader,
+  StainedGlassShader
 } from './artisticShaders.js';
 
 export { 
@@ -35,7 +38,9 @@ export {
   DepthOfFieldShader, 
   BloomShader, 
   NeonShader, 
-  XRayShader 
+  XRayShader,
+  LaplacianShader,
+  HighPassShader
 } from './technicalShaders.js';
 
 export { 
@@ -52,5 +57,11 @@ export {
   HologramShader, 
   PlasmaShader, 
   PsychedelicShader, 
-  VintageShader 
+  VintageShader,
+  UnderwaterShader,
+  FogShader,
+  HeatHazeShader,
+  VHSShader,
+  LCDShader
 } from './effectShaders.js';
+

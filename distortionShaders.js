@@ -254,3 +254,37 @@ export const PsychedelicShader = {
             gl_FragColor = color;
         }`
 };
+
+// Heat Haze Shader
+export const HeatHazeShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'strength': { value: 0.01 },
+        'speed': { value: 2.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float strength;
+        uniform float speed;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Heat distortion
+            float heatWave = sin(uv.y * 50.0 + time * speed) * strength;
+            heatWave += sin(uv.y * 30.0 + time * speed * 1.3) * strength * 0.5;
+            
+            uv.x += heatWave;
+            
+            gl_FragColor = texture2D(tDiffuse, uv);
+        }`
+};

@@ -374,3 +374,80 @@ export const XRayShader = {
             gl_FragColor = vec4(xrayColor, original.a);
         }`
 };
+
+// Laplacian Edge Detection Shader
+export const LaplacianShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'strength': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float strength;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texel = vec2(1.0) / resolution;
+            
+            vec4 center = texture2D(tDiffuse, vUv);
+            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texel.y));
+            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texel.y));
+            vec4 left = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0));
+            vec4 right = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0));
+            
+            // Laplacian kernel: -4 center + 1 each neighbor
+            vec4 laplacian = -4.0 * center + up + down + left + right;
+            laplacian *= strength;
+            
+            gl_FragColor = vec4(vec3(length(laplacian.rgb)), center.a);
+        }`
+};
+
+// High Pass Filter Shader
+export const HighPassShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'cutoff': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float cutoff;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 texel = vec2(1.0) / resolution;
+            
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Simple blur for low-pass
+            vec4 blur = vec4(0.0);
+            for (float x = -2.0; x <= 2.0; x++) {
+                for (float y = -2.0; y <= 2.0; y++) {
+                    blur += texture2D(tDiffuse, vUv + vec2(x, y) * texel);
+                }
+            }
+            blur /= 25.0;
+            
+            // High-pass = original - low-pass
+            vec4 highpass = color - blur;
+            highpass.rgb = (highpass.rgb + 0.5) * cutoff;
+            
+            gl_FragColor = clamp(highpass, 0.0, 1.0);
+        }`
+};

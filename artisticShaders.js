@@ -343,3 +343,134 @@ export const MirrorShader = {
             gl_FragColor = texture2D(tDiffuse, newCoord);
         }`
 };
+
+// Pencil Sketch Shader
+export const PencilSketchShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'intensity': { value: 1.0 },
+        'texture': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float intensity;
+        uniform float texture;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 texel = vec2(1.0) / resolution;
+            
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Edge detection
+            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texel.y));
+            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texel.y));
+            vec4 left = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0));
+            vec4 right = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0));
+            
+            float edge = length(up.rgb - color.rgb) + length(down.rgb - color.rgb) + 
+                        length(left.rgb - color.rgb) + length(right.rgb - color.rgb);
+            
+            // Paper texture
+            float paper = random(vUv * 100.0) * texture;
+            
+            float pencil = 1.0 - (edge * intensity + paper);
+            pencil = smoothstep(0.3, 0.8, pencil);
+            
+            gl_FragColor = vec4(vec3(pencil), color.a);
+        }`
+};
+
+// Charcoal Shader
+export const CharcoalShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'darkness': { value: 1.5 },
+        'roughness': { value: 0.3 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float darkness;
+        uniform float roughness;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Invert and darken
+            float charcoal = 1.0 - pow(luminance, darkness);
+            
+            // Add texture
+            float noise = random(vUv * 200.0) * roughness;
+            charcoal = mix(charcoal, charcoal * noise, 0.5);
+            
+            gl_FragColor = vec4(vec3(charcoal), color.a);
+        }`
+};
+
+// Stained Glass Shader
+export const StainedGlassShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'resolution': { value: new THREE.Vector2() },
+        'cellSize': { value: 20.0 },
+        'lineWidth': { value: 2.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform vec2 resolution;
+        uniform float cellSize;
+        uniform float lineWidth;
+        varying vec2 vUv;
+
+        void main() {
+            vec2 cell = floor(vUv * resolution / cellSize);
+            vec2 cellCenter = (cell + 0.5) * cellSize / resolution;
+            
+            vec4 color = texture2D(tDiffuse, cellCenter);
+            
+            // Create cell boundaries
+            vec2 cellUV = mod(vUv * resolution, cellSize);
+            float border = min(min(cellUV.x, cellSize - cellUV.x), min(cellUV.y, cellSize - cellUV.y));
+            
+            if (border < lineWidth) {
+                color.rgb *= 0.3; // Darken borders
+            } else {
+                color.rgb = pow(color.rgb, vec3(0.8)); // Enhance saturation
+            }
+            
+            gl_FragColor = color;
+        }`
+};
