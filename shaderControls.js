@@ -64,15 +64,12 @@ export function setupShaderControls(passes, logger) {
         heathaze: passes.heathaze,
         vhs: passes.vhs,
         lcd: passes.lcd,
-        quantization: passes.quantization,
-        frostedglass: passes.frostedglass,
-        comicbook: passes.comicbook,
-        prism: passes.prism,
-        infrared: passes.infrared,
-        swirl: passes.swirl,
-        mirrorball: passes.mirrorball,
-        cyberpunk: passes.cyberpunk,
-        digitalrain: passes.digitalrain
+        dotscreen: passes.dotscreen,
+        bleachbypass: passes.bleachbypass,
+        colorhalftone: passes.colorhalftone,
+        barrel: passes.barrel,
+        oldfilm: passes.oldfilm,
+        scanline: passes.scanline
     };
 
     shaderSelect.addEventListener('change', (event) => {

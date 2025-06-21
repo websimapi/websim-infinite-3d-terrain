@@ -12,9 +12,7 @@ export {
   NoiseShader,
   ContrastShader,
   BrightnessShader,
-  SaturationShader,
-  QuantizationShader,
-  FrostedGlassShader
+  SaturationShader
 } from './basicShaders.js';
 
 export { 
@@ -29,8 +27,8 @@ export {
   PencilSketchShader,
   CharcoalShader,
   StainedGlassShader,
-  ComicBookShader,
-  PrismShader
+  DotScreenShader,
+  ColorHalftoneShader
 } from './artisticShaders.js';
 
 export { 
@@ -44,8 +42,7 @@ export {
   NeonShader, 
   XRayShader,
   LaplacianShader,
-  HighPassShader,
-  InfraredShader
+  HighPassShader
 } from './technicalShaders.js';
 
 export { 
@@ -68,8 +65,8 @@ export {
   HeatHazeShader,
   VHSShader,
   LCDShader,
-  CyberpunkShader,
-  DigitalRainShader,
-  SwirlShader,
-  MirrorBallShader
+  BleachBypassShader,
+  BarrelDistortionShader,
+  OldFilmShader,
+  ScanlineShader
 } from './effectShaders.js';

@@ -15,8 +15,7 @@ import {
     ContrastShader, BrightnessShader, SaturationShader,
     PencilSketchShader, CharcoalShader, StainedGlassShader, LaplacianShader, HighPassShader,
     UnderwaterShader, FogShader, HeatHazeShader, VHSShader, LCDShader,
-    QuantizationShader, FrostedGlassShader, ComicBookShader, PrismShader, InfraredShader,
-    SwirlShader, MirrorBallShader, CyberpunkShader, DigitalRainShader
+    DotScreenShader, BleachBypassShader, ColorHalftoneShader, BarrelDistortionShader, OldFilmShader, ScanlineShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -301,45 +300,32 @@ export function setupPostProcessing(renderer, scene, camera) {
     lcdPass.enabled = false;
     composer.addPass(lcdPass);
 
-    // New Shader Passes
-    const quantizationPass = new ShaderPass(QuantizationShader);
-    quantizationPass.enabled = false;
-    composer.addPass(quantizationPass);
+    // New Shaders from this request
+    const dotScreenPass = new ShaderPass(DotScreenShader);
+    dotScreenPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    dotScreenPass.enabled = false;
+    composer.addPass(dotScreenPass);
 
-    const frostedGlassPass = new ShaderPass(FrostedGlassShader);
-    frostedGlassPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
-    frostedGlassPass.enabled = false;
-    composer.addPass(frostedGlassPass);
+    const bleachBypassPass = new ShaderPass(BleachBypassShader);
+    bleachBypassPass.enabled = false;
+    composer.addPass(bleachBypassPass);
 
-    const comicBookPass = new ShaderPass(ComicBookShader);
-    comicBookPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
-    comicBookPass.enabled = false;
-    composer.addPass(comicBookPass);
+    const colorHalftonePass = new ShaderPass(ColorHalftoneShader);
+    colorHalftonePass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    colorHalftonePass.enabled = false;
+    composer.addPass(colorHalftonePass);
 
-    const prismPass = new ShaderPass(PrismShader);
-    prismPass.enabled = false;
-    composer.addPass(prismPass);
+    const barrelDistortionPass = new ShaderPass(BarrelDistortionShader);
+    barrelDistortionPass.enabled = false;
+    composer.addPass(barrelDistortionPass);
 
-    const infraredPass = new ShaderPass(InfraredShader);
-    infraredPass.enabled = false;
-    composer.addPass(infraredPass);
-
-    const swirlPass = new ShaderPass(SwirlShader);
-    swirlPass.enabled = false;
-    composer.addPass(swirlPass);
-
-    const mirrorBallPass = new ShaderPass(MirrorBallShader);
-    mirrorBallPass.enabled = false;
-    composer.addPass(mirrorBallPass);
-
-    const cyberpunkPass = new ShaderPass(CyberpunkShader);
-    cyberpunkPass.enabled = false;
-    composer.addPass(cyberpunkPass);
-
-    const digitalRainPass = new ShaderPass(DigitalRainShader);
-    digitalRainPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
-    digitalRainPass.enabled = false;
-    composer.addPass(digitalRainPass);
+    const oldFilmPass = new ShaderPass(OldFilmShader);
+    oldFilmPass.enabled = false;
+    composer.addPass(oldFilmPass);
+    
+    const scanlinePass = new ShaderPass(ScanlineShader);
+    scanlinePass.enabled = false;
+    composer.addPass(scanlinePass);
 
     return {
         composer,
@@ -399,15 +385,12 @@ export function setupPostProcessing(renderer, scene, camera) {
             heathaze: heatHazePass,
             vhs: vhsPass,
             lcd: lcdPass,
-            quantization: quantizationPass,
-            frostedglass: frostedGlassPass,
-            comicbook: comicBookPass,
-            prism: prismPass,
-            infrared: infraredPass,
-            swirl: swirlPass,
-            mirrorball: mirrorBallPass,
-            cyberpunk: cyberpunkPass,
-            digitalrain: digitalRainPass
+            dotscreen: dotScreenPass,
+            bleachbypass: bleachBypassPass,
+            colorhalftone: colorHalftonePass,
+            barrel: barrelDistortionPass,
+            oldfilm: oldFilmPass,
+            scanline: scanlinePass
         }
     };
 }
@@ -437,9 +420,8 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.stainedglass) passes.stainedglass.uniforms['resolution'].value.set(width, height);
     if(passes.laplacian) passes.laplacian.uniforms['resolution'].value.set(width, height);
     if(passes.highpass) passes.highpass.uniforms['resolution'].value.set(width, height);
-    if(passes.frostedglass) passes.frostedglass.uniforms['resolution'].value.set(width, height);
-    if(passes.comicbook) passes.comicbook.uniforms['resolution'].value.set(width, height);
-    if(passes.digitalrain) passes.digitalrain.uniforms['resolution'].value.set(width, height);
+    if(passes.dotscreen) passes.dotscreen.uniforms['resolution'].value.set(width, height);
+    if(passes.colorhalftone) passes.colorhalftone.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -494,10 +476,7 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     if (passes.vhs && passes.vhs.enabled) {
         passes.vhs.uniforms.time.value = elapsedTime;
     }
-    if (passes.cyberpunk && passes.cyberpunk.enabled) {
-        passes.cyberpunk.uniforms.time.value = elapsedTime;
-    }
-    if (passes.digitalrain && passes.digitalrain.enabled) {
-        passes.digitalrain.uniforms.time.value = elapsedTime;
+    if (passes.oldfilm && passes.oldfilm.enabled) {
+        passes.oldfilm.uniforms.time.value = elapsedTime;
     }
 }

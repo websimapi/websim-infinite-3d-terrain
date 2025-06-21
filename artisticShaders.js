@@ -475,13 +475,13 @@ export const StainedGlassShader = {
         }`
 };
 
-// Comic Book Shader
-export const ComicBookShader = {
+// Dot Screen Shader
+export const DotScreenShader = {
     uniforms: {
         'tDiffuse': { value: null },
         'resolution': { value: new THREE.Vector2() },
-        'outlineThickness': { value: 1.5 },
-        'colorLevels': { value: 8.0 }
+        'angle': { value: 1.57 },
+        'scale': { value: 1.0 }
     },
     vertexShader: /* glsl */`
         varying vec2 vUv;
@@ -492,43 +492,30 @@ export const ComicBookShader = {
     fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse;
         uniform vec2 resolution;
-        uniform float outlineThickness;
-        uniform float colorLevels;
+        uniform float angle;
+        uniform float scale;
         varying vec2 vUv;
 
+        float pattern() {
+            float s = sin(angle), c = cos(angle);
+            vec2 tex = vUv * resolution;
+            vec2 p = vec2(c * tex.x - s * tex.y, s * tex.x + c * tex.y) * scale;
+            return (sin(p.x) * sin(p.y)) * 4.0;
+        }
+
         void main() {
-            vec2 texel = vec2(1.0) / resolution * outlineThickness;
-            
             vec4 color = texture2D(tDiffuse, vUv);
-            
-            // Edge detection for outlines
-            vec4 up = texture2D(tDiffuse, vUv + vec2(0.0, texel.y));
-            vec4 down = texture2D(tDiffuse, vUv - vec2(0.0, texel.y));
-            vec4 left = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0));
-            vec4 right = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0));
-            
-            float edge = length(up.rgb - down.rgb) + length(left.rgb - right.rgb);
-            edge = smoothstep(0.1, 0.3, edge);
-            
-            // Posterize colors for comic book effect
-            color.r = floor(color.r * colorLevels) / colorLevels;
-            color.g = floor(color.g * colorLevels) / colorLevels;
-            color.b = floor(color.b * colorLevels) / colorLevels;
-            
-            // Apply black outlines
-            color.rgb = mix(color.rgb, vec3(0.0), edge);
-            
-            gl_FragColor = color;
+            float average = (color.r + color.g + color.b) / 3.0;
+            gl_FragColor = vec4(vec3(average * 10.0 - 5.0 + pattern()), color.a);
         }`
 };
 
-// Prism Shader
-export const PrismShader = {
+// Color Halftone Shader
+export const ColorHalftoneShader = {
     uniforms: {
         'tDiffuse': { value: null },
-        'strength': { value: 0.02 },
-        'angle': { value: 0.0 },
-        'rainbow': { value: 1.0 }
+        'resolution': { value: new THREE.Vector2() },
+        'scale': { value: 4.0 }
     },
     vertexShader: /* glsl */`
         varying vec2 vUv;
@@ -538,40 +525,45 @@ export const PrismShader = {
         }`,
     fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse;
-        uniform float strength;
-        uniform float angle;
-        uniform float rainbow;
+        uniform vec2 resolution;
+        uniform float scale;
         varying vec2 vUv;
 
-        vec3 hsv2rgb(vec3 c) {
-            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-        }
+        float_t PI = 3.14159265359;
 
         void main() {
-            vec2 center = vec2(0.5, 0.5);
-            vec2 coord = vUv - center;
-            
-            // Rotate coordinates
-            float cosA = cos(angle);
-            float sinA = sin(angle);
-            coord = vec2(coord.x * cosA - coord.y * sinA, coord.x * sinA + coord.y * cosA);
-            
-            // Prism dispersion effect
-            float r = texture2D(tDiffuse, vUv + coord * strength * 1.0).r;
-            float g = texture2D(tDiffuse, vUv + coord * strength * 0.5).g;
-            float b = texture2D(tDiffuse, vUv + coord * strength * 0.0).b;
-            
-            vec3 dispersed = vec3(r, g, b);
-            
-            // Add rainbow effect based on position
-            if (rainbow > 0.0) {
-                float hue = length(coord) * 2.0;
-                vec3 rainbowColor = hsv2rgb(vec3(hue, 1.0, 1.0));
-                dispersed = mix(dispersed, rainbowColor * dispersed, rainbow * 0.3);
+            float angle = 1.0471975512; // 60 degrees
+            vec2 tex_coord = vUv * resolution;
+            vec3 cmy = 1.0 - texture2D(tDiffuse, vUv).rgb;
+            float k = min(cmy.x, min(cmy.y, cmy.z));
+            cmy = (cmy - k) / (1.0 - k);
+
+            cmy.x = clamp(cmy.x * 10.0 - 3.0, 0.0, 1.0);
+            cmy.y = clamp(cmy.y * 10.0 - 3.0, 0.0, 1.0);
+            cmy.z = clamp(cmy.z * 10.0 - 3.0, 0.0, 1.0);
+
+            vec3 cmyk[4];
+            cmyk[0] = vec3(cmy.x, 0.0, 0.0);
+            cmyk[1] = vec3(0.0, cmy.y, 0.0);
+            cmyk[2] = vec3(0.0, 0.0, cmy.z);
+            cmyk[3] = vec3(k, k, k);
+
+            vec3 final_color = vec3(0.0);
+            for (int i=0; i<4; ++i) {
+                float current_angle = angle * float(i);
+                float s = sin(current_angle);
+                float c = cos(current_angle);
+                vec2 rotated = vec2(c * tex_coord.x - s * tex_coord.y, s * tex_coord.x + c * tex_coord.y);
+                rotated /= scale;
+                vec2 cell = floor(rotated);
+                vec2 center = (cell + 0.5) * scale;
+                float dist = distance(rotated, cell + 0.5);
+                float size = length(cmyk[i]);
+                if (dist < size) {
+                    final_color += cmyk[i];
+                }
             }
-            
-            gl_FragColor = vec4(dispersed, 1.0);
+
+            gl_FragColor = vec4(1.0 - final_color, 1.0);
         }`
 };

@@ -6,18 +6,14 @@ export {
     VintageShader,
     UnderwaterShader,
     FogShader,
-    CyberpunkShader,
-    DigitalRainShader
-} from './visualEffectShaders.js';
-
-export { 
     GlitchShader, 
     MatrixShader, 
     FisheyeShader, 
     WaveShader, 
     PlasmaShader, 
     PsychedelicShader,
-    HeatHazeShader
+    HeatHazeShader,
+    BarrelDistortionShader
 } from './distortionShaders.js';
 
 export { 
@@ -25,5 +21,8 @@ export {
     CRTShader, 
     ColorShiftShader,
     VHSShader,
-    LCDShader
+    LCDShader,
+    BleachBypassShader,
+    OldFilmShader,
+    ScanlineShader
 } from './filmEffectShaders.js';

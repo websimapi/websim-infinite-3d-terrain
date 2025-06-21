@@ -227,3 +227,115 @@ export const LCDShader = {
             gl_FragColor = vec4(lcdColor, color.a);
         }`
 };
+
+// Bleach Bypass Shader
+export const BleachBypassShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'opacity': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float opacity;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 base = texture2D(tDiffuse, vUv);
+            vec3 lumCoeff = vec3(0.25, 0.65, 0.1);
+            float lum = dot(lumCoeff, base.rgb);
+            vec3 blend = vec3(lum);
+            float L = min(1.0, max(0.0, 10.0 * (lum - 0.45)));
+            vec3 result = 2.0 * base.rgb * blend;
+            result = mix(base.rgb, result, L);
+            gl_FragColor = vec4(mix(base.rgb, result, opacity), base.a);
+        }`
+};
+
+// Old Film Shader
+export const OldFilmShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'noiseIntensity': { value: 0.3 },
+        'scratchIntensity': { value: 0.05 },
+        'sepiaIntensity': { value: 0.8 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float noiseIntensity;
+        uniform float scratchIntensity;
+        uniform float sepiaIntensity;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Sepia
+            vec3 sepia = vec3(
+                dot(color.rgb, vec3(0.393, 0.769, 0.189)),
+                dot(color.rgb, vec3(0.349, 0.686, 0.168)),
+                dot(color.rgb, vec3(0.272, 0.534, 0.131))
+            );
+            color.rgb = mix(color.rgb, sepia, sepiaIntensity);
+            
+            // Noise
+            float noise = random(vUv * time) * noiseIntensity;
+            color.rgb += noise;
+            
+            // Scratches
+            float scratch = pow(random(vec2(time * 0.1, vUv.y)), 1.0 / scratchIntensity);
+            if (scratch > 0.99) {
+                color.rgb = vec3(scratch);
+            }
+            
+            // Flicker
+            float flicker = random(vec2(time)) * 0.2 + 0.9;
+            color.rgb *= flicker;
+            
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};
+
+// Scanline Shader
+export const ScanlineShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'count': { value: 800.0 },
+        'intensity': { value: 0.1 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float count;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float scanline = sin(vUv.y * count) * intensity;
+            color.rgb -= scanline;
+            gl_FragColor = clamp(color, 0.0, 1.0);
+        }`
+};

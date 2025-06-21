@@ -289,13 +289,11 @@ export const HeatHazeShader = {
         }`
 };
 
-// Swirl Shader
-export const SwirlShader = {
+// Barrel Distortion Shader
+export const BarrelDistortionShader = {
     uniforms: {
         'tDiffuse': { value: null },
-        'center': { value: new THREE.Vector2(0.5, 0.5) },
-        'angle': { value: 2.0 },
-        'radius': { value: 0.5 }
+        'strength': { value: 0.2 }
     },
     vertexShader: /* glsl */`
         varying vec2 vUv;
@@ -305,79 +303,19 @@ export const SwirlShader = {
         }`,
     fragmentShader: /* glsl */`
         uniform sampler2D tDiffuse;
-        uniform vec2 center;
-        uniform float angle;
-        uniform float radius;
+        uniform float strength;
         varying vec2 vUv;
 
         void main() {
-            vec2 coord = vUv - center;
-            float distance = length(coord);
-            
-            if (distance < radius) {
-                float swirlAngle = angle * (radius - distance) / radius;
-                float cosA = cos(swirlAngle);
-                float sinA = sin(swirlAngle);
-                
-                coord = vec2(
-                    coord.x * cosA - coord.y * sinA,
-                    coord.x * sinA + coord.y * cosA
-                );
-            }
-            
-            gl_FragColor = texture2D(tDiffuse, coord + center);
-        }`
-};
+            vec2 uv = vUv * 2.0 - 1.0;
+            float r2 = dot(uv, uv);
+            vec2 distortedUv = uv * (1.0 + strength * r2);
+            distortedUv = (distortedUv + 1.0) / 2.0;
 
-// Mirror Ball Shader
-export const MirrorBallShader = {
-    uniforms: {
-        'tDiffuse': { value: null },
-        'sphereRadius': { value: 0.3 },
-        'reflection': { value: 0.8 },
-        'distortion': { value: 1.5 }
-    },
-    vertexShader: /* glsl */`
-        varying vec2 vUv;
-        void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
-        }`,
-    fragmentShader: /* glsl */`
-        uniform sampler2D tDiffuse;
-        uniform float sphereRadius;
-        uniform float reflection;
-        uniform float distortion;
-        varying vec2 vUv;
-
-        void main() {
-            vec2 center = vec2(0.5, 0.5);
-            vec2 coord = vUv - center;
-            float distance = length(coord);
-            
-            if (distance < sphereRadius) {
-                // Create spherical reflection
-                float z = sqrt(sphereRadius * sphereRadius - distance * distance);
-                vec3 normal = normalize(vec3(coord, z));
-                
-                // Reflect ray
-                vec3 reflected = reflect(vec3(0.0, 0.0, -1.0), normal);
-                
-                // Convert to UV coordinates
-                vec2 reflectedUV = vec2(
-                    atan(reflected.y, reflected.x) / 6.28318 + 0.5,
-                    acos(reflected.z) / 3.14159
-                );
-                
-                reflectedUV *= distortion;
-                reflectedUV = mod(reflectedUV, 1.0);
-                
-                vec4 reflectedColor = texture2D(tDiffuse, reflectedUV);
-                vec4 originalColor = texture2D(tDiffuse, vUv);
-                
-                gl_FragColor = mix(originalColor, reflectedColor, reflection);
+            if (distortedUv.x > 1.0 || distortedUv.x < 0.0 || distortedUv.y > 1.0 || distortedUv.y < 0.0) {
+                gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
             } else {
-                gl_FragColor = texture2D(tDiffuse, vUv);
+                gl_FragColor = texture2D(tDiffuse, distortedUv);
             }
         }`
 };
