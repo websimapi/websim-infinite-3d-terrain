@@ -165,6 +165,40 @@ export function setupTechnicalShaderControls(selectedShader, passes, shaderOptio
             passes.xray.uniforms['intensity'].value = value;
         });
     }
+    else if (selectedShader === 'infrared') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="infrared-intensity-slider">Intensity:</label>
+                <input type="range" id="infrared-intensity-slider" min="0.1" max="3" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                <span id="infrared-intensity-value">1.0</span>
+            </div>
+            <div>
+                <label for="infrared-temp-slider">Base Temperature:</label>
+                <input type="range" id="infrared-temp-slider" min="100" max="1000" step="10" value="300" style="width: 150px; vertical-align: middle;">
+                <span id="infrared-temp-value">300</span>
+            </div>
+            <div>
+                <label for="infrared-contrast-slider">Contrast:</label>
+                <input type="range" id="infrared-contrast-slider" min="0.5" max="3" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                <span id="infrared-contrast-value">1.5</span>
+            </div>
+        `;
+        document.getElementById('infrared-intensity-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('infrared-intensity-value').textContent = value.toFixed(1);
+            passes.infrared.uniforms['intensity'].value = value;
+        });
+        document.getElementById('infrared-temp-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('infrared-temp-value').textContent = value;
+            passes.infrared.uniforms['temperature'].value = value;
+        });
+        document.getElementById('infrared-contrast-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('infrared-contrast-value').textContent = value.toFixed(1);
+            passes.infrared.uniforms['contrast'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

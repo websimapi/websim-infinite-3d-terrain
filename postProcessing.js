@@ -14,7 +14,9 @@ import {
     PlasmaShader, PsychedelicShader, VintageShader,
     ContrastShader, BrightnessShader, SaturationShader,
     PencilSketchShader, CharcoalShader, StainedGlassShader, LaplacianShader, HighPassShader,
-    UnderwaterShader, FogShader, HeatHazeShader, VHSShader, LCDShader
+    UnderwaterShader, FogShader, HeatHazeShader, VHSShader, LCDShader,
+    QuantizationShader, FrostedGlassShader, ComicBookShader, PrismShader, InfraredShader,
+    SwirlShader, MirrorBallShader, CyberpunkShader, DigitalRainShader
 } from './shaders.js';
 
 export function setupPostProcessing(renderer, scene, camera) {
@@ -299,6 +301,46 @@ export function setupPostProcessing(renderer, scene, camera) {
     lcdPass.enabled = false;
     composer.addPass(lcdPass);
 
+    // New Shader Passes
+    const quantizationPass = new ShaderPass(QuantizationShader);
+    quantizationPass.enabled = false;
+    composer.addPass(quantizationPass);
+
+    const frostedGlassPass = new ShaderPass(FrostedGlassShader);
+    frostedGlassPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    frostedGlassPass.enabled = false;
+    composer.addPass(frostedGlassPass);
+
+    const comicBookPass = new ShaderPass(ComicBookShader);
+    comicBookPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    comicBookPass.enabled = false;
+    composer.addPass(comicBookPass);
+
+    const prismPass = new ShaderPass(PrismShader);
+    prismPass.enabled = false;
+    composer.addPass(prismPass);
+
+    const infraredPass = new ShaderPass(InfraredShader);
+    infraredPass.enabled = false;
+    composer.addPass(infraredPass);
+
+    const swirlPass = new ShaderPass(SwirlShader);
+    swirlPass.enabled = false;
+    composer.addPass(swirlPass);
+
+    const mirrorBallPass = new ShaderPass(MirrorBallShader);
+    mirrorBallPass.enabled = false;
+    composer.addPass(mirrorBallPass);
+
+    const cyberpunkPass = new ShaderPass(CyberpunkShader);
+    cyberpunkPass.enabled = false;
+    composer.addPass(cyberpunkPass);
+
+    const digitalRainPass = new ShaderPass(DigitalRainShader);
+    digitalRainPass.uniforms['resolution'].value.set(window.innerWidth, window.innerHeight);
+    digitalRainPass.enabled = false;
+    composer.addPass(digitalRainPass);
+
     return {
         composer,
         passes: {
@@ -356,7 +398,16 @@ export function setupPostProcessing(renderer, scene, camera) {
             fog: fogPass,
             heathaze: heatHazePass,
             vhs: vhsPass,
-            lcd: lcdPass
+            lcd: lcdPass,
+            quantization: quantizationPass,
+            frostedglass: frostedGlassPass,
+            comicbook: comicBookPass,
+            prism: prismPass,
+            infrared: infraredPass,
+            swirl: swirlPass,
+            mirrorball: mirrorBallPass,
+            cyberpunk: cyberpunkPass,
+            digitalrain: digitalRainPass
         }
     };
 }
@@ -386,6 +437,9 @@ export function updatePostProcessingResize(passes, width, height) {
     if(passes.stainedglass) passes.stainedglass.uniforms['resolution'].value.set(width, height);
     if(passes.laplacian) passes.laplacian.uniforms['resolution'].value.set(width, height);
     if(passes.highpass) passes.highpass.uniforms['resolution'].value.set(width, height);
+    if(passes.frostedglass) passes.frostedglass.uniforms['resolution'].value.set(width, height);
+    if(passes.comicbook) passes.comicbook.uniforms['resolution'].value.set(width, height);
+    if(passes.digitalrain) passes.digitalrain.uniforms['resolution'].value.set(width, height);
 }
 
 export function updateTimeBasedShaders(passes, elapsedTime) {
@@ -439,5 +493,11 @@ export function updateTimeBasedShaders(passes, elapsedTime) {
     }
     if (passes.vhs && passes.vhs.enabled) {
         passes.vhs.uniforms.time.value = elapsedTime;
+    }
+    if (passes.cyberpunk && passes.cyberpunk.enabled) {
+        passes.cyberpunk.uniforms.time.value = elapsedTime;
+    }
+    if (passes.digitalrain && passes.digitalrain.enabled) {
+        passes.digitalrain.uniforms.time.value = elapsedTime;
     }
 }

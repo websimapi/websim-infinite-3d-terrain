@@ -162,6 +162,69 @@ export function setupBasicShaderControls(selectedShader, passes, shaderOptionsCo
             passes.noise.uniforms['speed'].value = value;
         });
     }
+    else if (selectedShader === 'saturation') {
+        const sliderId = 'saturation-saturation-slider';
+        const valueId = 'saturation-saturation-value';
+        const initialValue = passes.saturation.uniforms['saturation'].value;
+        shaderOptionsContainer.innerHTML = `
+            <label for="${sliderId}">Saturation:</label>
+            <input type="range" id="${sliderId}" min="0" max="3" step="0.05" value="${initialValue}" style="width: 150px; vertical-align: middle;">
+            <span id="${valueId}">${initialValue.toFixed(2)}</span>
+        `;
+        document.getElementById(sliderId).addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById(valueId).textContent = value.toFixed(2);
+            passes.saturation.uniforms['saturation'].value = value;
+        });
+    }
+    else if (selectedShader === 'quantization') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="quantization-levels-slider">Levels:</label>
+                <input type="range" id="quantization-levels-slider" min="2" max="64" step="1" value="16" style="width: 150px; vertical-align: middle;">
+                <span id="quantization-levels-value">16</span>
+            </div>
+            <div>
+                <label for="quantization-gamma-slider">Gamma:</label>
+                <input type="range" id="quantization-gamma-slider" min="1" max="4" step="0.1" value="2.2" style="width: 150px; vertical-align: middle;">
+                <span id="quantization-gamma-value">2.2</span>
+            </div>
+        `;
+        document.getElementById('quantization-levels-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('quantization-levels-value').textContent = value;
+            passes.quantization.uniforms['levels'].value = value;
+        });
+        document.getElementById('quantization-gamma-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('quantization-gamma-value').textContent = value.toFixed(1);
+            passes.quantization.uniforms['gamma'].value = value;
+        });
+    }
+    else if (selectedShader === 'frostedglass') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="frosted-distortion-slider">Distortion:</label>
+                <input type="range" id="frosted-distortion-slider" min="0.5" max="8" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                <span id="frosted-distortion-value">2.0</span>
+            </div>
+            <div>
+                <label for="frosted-blur-slider">Blur:</label>
+                <input type="range" id="frosted-blur-slider" min="0.5" max="4" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                <span id="frosted-blur-value">1.5</span>
+            </div>
+        `;
+        document.getElementById('frosted-distortion-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('frosted-distortion-value').textContent = value.toFixed(1);
+            passes.frostedglass.uniforms['distortion'].value = value;
+        });
+        document.getElementById('frosted-blur-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('frosted-blur-value').textContent = value.toFixed(1);
+            passes.frostedglass.uniforms['blur'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

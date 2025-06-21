@@ -135,6 +135,64 @@ export function setupDistortionShaderControls(selectedShader, passes, shaderOpti
             passes.psychedelic.uniforms['waveAmount'].value = value;
         });
     }
+    else if (selectedShader === 'swirl') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="swirl-angle-slider">Angle:</label>
+                <input type="range" id="swirl-angle-slider" min="0" max="10" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                <span id="swirl-angle-value">2.0</span>
+            </div>
+            <div>
+                <label for="swirl-radius-slider">Radius:</label>
+                <input type="range" id="swirl-radius-slider" min="0.1" max="1" step="0.05" value="0.5" style="width: 150px; vertical-align: middle;">
+                <span id="swirl-radius-value">0.5</span>
+            </div>
+        `;
+        document.getElementById('swirl-angle-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('swirl-angle-value').textContent = value.toFixed(1);
+            passes.swirl.uniforms['angle'].value = value;
+        });
+        document.getElementById('swirl-radius-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('swirl-radius-value').textContent = value.toFixed(2);
+            passes.swirl.uniforms['radius'].value = value;
+        });
+    }
+    else if (selectedShader === 'mirrorball') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="mirrorball-radius-slider">Sphere Radius:</label>
+                <input type="range" id="mirrorball-radius-slider" min="0.1" max="0.8" step="0.05" value="0.3" style="width: 150px; vertical-align: middle;">
+                <span id="mirrorball-radius-value">0.3</span>
+            </div>
+            <div>
+                <label for="mirrorball-reflection-slider">Reflection:</label>
+                <input type="range" id="mirrorball-reflection-slider" min="0" max="1" step="0.05" value="0.8" style="width: 150px; vertical-align: middle;">
+                <span id="mirrorball-reflection-value">0.8</span>
+            </div>
+            <div>
+                <label for="mirrorball-distortion-slider">Distortion:</label>
+                <input type="range" id="mirrorball-distortion-slider" min="0.5" max="3" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                <span id="mirrorball-distortion-value">1.5</span>
+            </div>
+        `;
+        document.getElementById('mirrorball-radius-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('mirrorball-radius-value').textContent = value.toFixed(2);
+            passes.mirrorball.uniforms['sphereRadius'].value = value;
+        });
+        document.getElementById('mirrorball-reflection-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('mirrorball-reflection-value').textContent = value.toFixed(2);
+            passes.mirrorball.uniforms['reflection'].value = value;
+        });
+        document.getElementById('mirrorball-distortion-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('mirrorball-distortion-value').textContent = value.toFixed(1);
+            passes.mirrorball.uniforms['distortion'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

@@ -101,6 +101,64 @@ export function setupVisualEffectShaderControls(selectedShader, passes, shaderOp
             passes.vintage.uniforms['vignetteStrength'].value = value;
         });
     }
+    else if (selectedShader === 'cyberpunk') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="cyberpunk-glitch-slider">Glitch Amount:</label>
+                <input type="range" id="cyberpunk-glitch-slider" min="0" max="0.5" step="0.01" value="0.1" style="width: 150px; vertical-align: middle;">
+                <span id="cyberpunk-glitch-value">0.1</span>
+            </div>
+            <div>
+                <label for="cyberpunk-neon-slider">Neon Intensity:</label>
+                <input type="range" id="cyberpunk-neon-slider" min="0.5" max="3" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                <span id="cyberpunk-neon-value">1.5</span>
+            </div>
+            <div>
+                <label for="cyberpunk-scanline-slider">Scanline Speed:</label>
+                <input type="range" id="cyberpunk-scanline-slider" min="0.5" max="5" step="0.1" value="2" style="width: 150px; vertical-align: middle;">
+                <span id="cyberpunk-scanline-value">2.0</span>
+            </div>
+        `;
+        document.getElementById('cyberpunk-glitch-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('cyberpunk-glitch-value').textContent = value.toFixed(2);
+            passes.cyberpunk.uniforms['glitchAmount'].value = value;
+        });
+        document.getElementById('cyberpunk-neon-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('cyberpunk-neon-value').textContent = value.toFixed(1);
+            passes.cyberpunk.uniforms['neonIntensity'].value = value;
+        });
+        document.getElementById('cyberpunk-scanline-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('cyberpunk-scanline-value').textContent = value.toFixed(1);
+            passes.cyberpunk.uniforms['scanlineSpeed'].value = value;
+        });
+    }
+    else if (selectedShader === 'digitalrain') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="digitalrain-density-slider">Density:</label>
+                <input type="range" id="digitalrain-density-slider" min="0" max="2" step="0.1" value="0.7" style="width: 150px; vertical-align: middle;">
+                <span id="digitalrain-density-value">0.7</span>
+            </div>
+            <div>
+                <label for="digitalrain-speed-slider">Speed:</label>
+                <input type="range" id="digitalrain-speed-slider" min="1" max="8" step="0.5" value="3" style="width: 150px; vertical-align: middle;">
+                <span id="digitalrain-speed-value">3.0</span>
+            </div>
+        `;
+        document.getElementById('digitalrain-density-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('digitalrain-density-value').textContent = value.toFixed(1);
+            passes.digitalrain.uniforms['density'].value = value;
+        });
+        document.getElementById('digitalrain-speed-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('digitalrain-speed-value').textContent = value.toFixed(1);
+            passes.digitalrain.uniforms['speed'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }

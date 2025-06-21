@@ -157,6 +157,64 @@ export function setupArtisticShaderControls(selectedShader, passes, shaderOption
             passes.mirror.uniforms['angle'].value = value;
         });
     }
+    else if (selectedShader === 'comicbook') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="comic-outline-slider">Outline Thickness:</label>
+                <input type="range" id="comic-outline-slider" min="0.5" max="3" step="0.1" value="1.5" style="width: 150px; vertical-align: middle;">
+                <span id="comic-outline-value">1.5</span>
+            </div>
+            <div>
+                <label for="comic-levels-slider">Color Levels:</label>
+                <input type="range" id="comic-levels-slider" min="3" max="16" step="1" value="8" style="width: 150px; vertical-align: middle;">
+                <span id="comic-levels-value">8</span>
+            </div>
+        `;
+        document.getElementById('comic-outline-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('comic-outline-value').textContent = value.toFixed(1);
+            passes.comicbook.uniforms['outlineThickness'].value = value;
+        });
+        document.getElementById('comic-levels-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('comic-levels-value').textContent = value;
+            passes.comicbook.uniforms['colorLevels'].value = value;
+        });
+    }
+    else if (selectedShader === 'prism') {
+        shaderOptionsContainer.innerHTML = `
+            <div>
+                <label for="prism-strength-slider">Strength:</label>
+                <input type="range" id="prism-strength-slider" min="0" max="0.1" step="0.002" value="0.02" style="width: 150px; vertical-align: middle;">
+                <span id="prism-strength-value">0.02</span>
+            </div>
+            <div>
+                <label for="prism-angle-slider">Angle:</label>
+                <input type="range" id="prism-angle-slider" min="0" max="6.28" step="0.1" value="0" style="width: 150px; vertical-align: middle;">
+                <span id="prism-angle-value">0.0</span>
+            </div>
+            <div>
+                <label for="prism-rainbow-slider">Rainbow:</label>
+                <input type="range" id="prism-rainbow-slider" min="0" max="2" step="0.1" value="1" style="width: 150px; vertical-align: middle;">
+                <span id="prism-rainbow-value">1.0</span>
+            </div>
+        `;
+        document.getElementById('prism-strength-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('prism-strength-value').textContent = value.toFixed(3);
+            passes.prism.uniforms['strength'].value = value;
+        });
+        document.getElementById('prism-angle-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('prism-angle-value').textContent = value.toFixed(1);
+            passes.prism.uniforms['angle'].value = value;
+        });
+        document.getElementById('prism-rainbow-slider').addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            document.getElementById('prism-rainbow-value').textContent = value.toFixed(1);
+            passes.prism.uniforms['rainbow'].value = value;
+        });
+    }
     else {
         return false; // Shader not handled by this module
     }
