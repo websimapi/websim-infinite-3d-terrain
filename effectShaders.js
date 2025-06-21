@@ -5,7 +5,9 @@ export {
     HologramShader, 
     VintageShader,
     UnderwaterShader,
-    FogShader
+    FogShader,
+    CyberpunkShader,
+    DigitalRainShader
 } from './visualEffectShaders.js';
 
 export { 
@@ -25,4 +27,3 @@ export {
     VHSShader,
     LCDShader
 } from './filmEffectShaders.js';
-
