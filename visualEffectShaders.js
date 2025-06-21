@@ -1,0 +1,227 @@
+import * as THREE from 'three';
+
+// Night Vision Shader
+export const NightVisionShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'noiseAmount': { value: 0.05 },
+        'scanlineIntensity': { value: 0.1 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float noiseAmount;
+        uniform float scanlineIntensity;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 finalColor = vec3(0.0, luminance, 0.1) * 2.0;
+            
+            float noise = (random(vUv * time) - 0.5) * noiseAmount;
+            finalColor += noise;
+
+            float scanline = sin(vUv.y * 700.0) * scanlineIntensity;
+            finalColor -= scanline * finalColor;
+
+            gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), color.a);
+        }`
+};
+
+// Thermal Vision Shader
+export const ThermalShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'intensity': { value: 1.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float intensity;
+        varying vec2 vUv;
+
+        vec3 heatmapColor(float t) {
+            vec3 c1 = vec3(0.0, 0.0, 1.0); // Blue (cold)
+            vec3 c2 = vec3(0.0, 1.0, 1.0); // Cyan
+            vec3 c3 = vec3(0.0, 1.0, 0.0); // Green
+            vec3 c4 = vec3(1.0, 1.0, 0.0); // Yellow
+            vec3 c5 = vec3(1.0, 0.0, 0.0); // Red (hot)
+            
+            t = clamp(t, 0.0, 1.0);
+            
+            if (t < 0.25) return mix(c1, c2, t * 4.0);
+            else if (t < 0.5) return mix(c2, c3, (t - 0.25) * 4.0);
+            else if (t < 0.75) return mix(c3, c4, (t - 0.5) * 4.0);
+            else return mix(c4, c5, (t - 0.75) * 4.0);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            float luminance = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+            
+            // Add some noise for heat simulation
+            float noise = sin(vUv.x * 50.0 + time * 2.0) * sin(vUv.y * 50.0 + time * 1.5) * 0.1;
+            luminance += noise;
+            
+            vec3 thermalColor = heatmapColor(luminance * intensity);
+            gl_FragColor = vec4(thermalColor, color.a);
+        }`
+};
+
+// Radar Sweep Shader
+export const RadarShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'center': { value: new THREE.Vector2(0.5, 0.5) },
+        'sweepColor': { value: new THREE.Color(0x00ff00) },
+        'fadeDistance': { value: 0.3 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform vec2 center;
+        uniform vec3 sweepColor;
+        uniform float fadeDistance;
+        varying vec2 vUv;
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            vec2 coord = vUv - center;
+            float angle = atan(coord.y, coord.x);
+            float sweepAngle = mod(time * 2.0, 6.28318);
+            
+            float angleDiff = mod(sweepAngle - angle + 3.14159, 6.28318) - 3.14159;
+            float sweep = 1.0 - smoothstep(0.0, fadeDistance, abs(angleDiff));
+            
+            vec3 finalColor = mix(color.rgb, sweepColor, sweep * 0.5);
+            gl_FragColor = vec4(finalColor, color.a);
+        }`
+};
+
+// Hologram Shader
+export const HologramShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'glitchAmount': { value: 0.1 },
+        'scanlineSpeed': { value: 10.0 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float glitchAmount;
+        uniform float scanlineSpeed;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec2 uv = vUv;
+            
+            // Scanlines
+            float scanline = sin(uv.y * scanlineSpeed + time * 5.0) * 0.1;
+            
+            // Glitch effect
+            if (random(vec2(time * 0.1, uv.y)) > 0.95) {
+                uv.x += (random(vec2(time, uv.y)) - 0.5) * glitchAmount;
+            }
+            
+            vec4 color = texture2D(tDiffuse, uv);
+            
+            // Hologram blue tint
+            color.rgb = mix(color.rgb, vec3(0.0, 0.8, 1.0), 0.3);
+            color.rgb += scanline;
+            
+            // Transparency effect
+            color.a *= 0.8;
+            
+            gl_FragColor = color;
+        }`
+};
+
+// Vintage TV Shader
+export const VintageShader = {
+    uniforms: {
+        'tDiffuse': { value: null },
+        'time': { value: 0.0 },
+        'noiseAmount': { value: 0.1 },
+        'vignetteStrength': { value: 0.5 }
+    },
+    vertexShader: /* glsl */`
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }`,
+    fragmentShader: /* glsl */`
+        uniform sampler2D tDiffuse;
+        uniform float time;
+        uniform float noiseAmount;
+        uniform float vignetteStrength;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+            return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+            vec4 color = texture2D(tDiffuse, vUv);
+            
+            // Sepia tone
+            vec3 sepia = vec3(
+                dot(color.rgb, vec3(0.393, 0.769, 0.189)),
+                dot(color.rgb, vec3(0.349, 0.686, 0.168)),
+                dot(color.rgb, vec3(0.272, 0.534, 0.131))
+            );
+            
+            // Noise
+            float noise = random(vUv * time) * noiseAmount;
+            sepia += noise;
+            
+            // Vignette
+            vec2 center = vUv - 0.5;
+            float vignette = 1.0 - dot(center, center) * vignetteStrength;
+            sepia *= vignette;
+            
+            // Scanlines
+            float scanline = sin(vUv.y * 800.0) * 0.1;
+            sepia += scanline;
+            
+            gl_FragColor = vec4(clamp(sepia, 0.0, 1.0), color.a);
+        }`
+};
